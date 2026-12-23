@@ -96,6 +96,17 @@ def analyse(I, V, method, B=0.0, s0=0.0):
     if on and Vc[on['j'] - 1] > 1.0:
         on = None      # 没有平的部分（高磁场）：拟合直线跟着曲线走，立ち上がり 没有意义，不取
     r['onset'] = on
+    # 0.5 µA 附近的 dV/dI：I = 0–1 µA（0.5 ± 0.5 µA）的点对原始电压做直线拟合的斜率 (µV/µA = Ω)
+    r['rd'] = None
+    m = np.abs(I - 0.5) <= 0.5 + 1e-6
+    if m.sum() < 3 and len(I) >= 3:
+        m = np.zeros(len(I), bool); m[np.argsort(np.abs(I - 0.5))[:3]] = True
+    if m.sum() >= 3 and np.abs(I[m] - 0.5).max() <= 1.0:
+        x, y = I[m], V[m]
+        c = np.polyfit(x, y, 1)
+        res = y - np.polyval(c, x)
+        se = float(np.sqrt((res ** 2).sum() / (len(x) - 2) / ((x - x.mean()) ** 2).sum())) if len(x) > 2 else None
+        r['rd'] = dict(R=float(c[0]), c0=float(c[1]), se=se, n=int(m.sum()), x0=float(x.min()), x1=float(x.max()))
     # 0.1 µV（以 立ち上がり 的拟合直线为基准）：数据比拟合直线高出 0.1 µV 的位置，相邻两点之间线性内插
     r['i01'] = None
     if on:
@@ -352,7 +363,7 @@ def finish(s3, s7):
         rows.append(dict(config='No.%d' % g['no'], I_plus=g['ip'], I_minus=g['im'], V_plus=g['vp'], V_minus=g['vm'], phi_deg=g['phi'],
                          B_mT=c['B'], run=c['run'], polarity='+' if c['pol'] > 0 else '-', date=c['date'], T_mK=c['T'], n_points=c['n'],
                          aborted='yes' if c['aborted'] else '',
-                         Ic_onset_uA=f(an['onset']['I'] if an['onset'] else None), Ic_0p1uV_above_onset_fit_uA=f(an['i01']['I'] if an['i01'] else None), Ic_1uV_uA=f(an['i1']), Ic_5uV_uA=f(an['i5']), Ic_10uV_uA=f(an['i10']),
+                         Ic_onset_uA=f(an['onset']['I'] if an['onset'] else None), Ic_0p1uV_above_onset_fit_uA=f(an['i01']['I'] if an['i01'] else None), dVdI_at_0p5uA_ohm=f(an['rd']['R'] if an['rd'] else None), dVdI_std_err_ohm=f(an['rd']['se'] if an['rd'] else None), Ic_1uV_uA=f(an['i1']), Ic_5uV_uA=f(an['i5']), Ic_10uV_uA=f(an['i10']),
                          Ic_100uV_uA=f(an['i100']), first_jump_uA=f(an['jumps'][0][0] if an['jumps'] else None),
                          jump_size_uV=f(an['jumps'][0][1] if an['jumps'] else None),
                          baseline_offset_uV=round(an['off'], 3), baseline_slope_uV_per_uA=round(an['slope'], 4),
