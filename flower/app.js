@@ -24,7 +24,7 @@ const TXT = {
     homeLead: '点一个电极配置，再点磁场，就直接显示那条 I–V。每张 I–V 上都标出了 Ic 的取法（立ち上がり、1 / 10 / 100 µV、最初的跳变）。只列出实际测过的数据。',
     nCurves: '条 I–V', nCfg: '个电极配置', nB: '个磁场值', range: '磁场范围',
     opp: 'I+ 和 I− 正对（180°）', notopp: 'I+ 和 I− 不正对', vnear: 'V 电极紧邻 I 电极（10°）', vfar: d => 'V 电极离 I 电极 ' + d + '°',
-    variant: 'V 电极与方向依存性的 No. 不同',
+    variant: 'V 电极与方向依存性的 No. 不同', altH: '12/20 配置确认（V 电极不同）', altNote: (n, v) => '这是 12/20 配置确认时的接法（V ' + v + '），只有零磁场的 I–V。No.' + n + ' 的 35 mT / 0 mT 方向依存性数据在这里：', altTag: '12/20',
     posNote: '电极的角度由配線表和电流方向算出，没有和样品照片核对过（可能有旋转或镜像的差别）。',
     pol_p: '+I 正电流', pol_n: MINUS + 'I 负电流', pol_b: '± 正负一起', polT: '电流方向', back: '← 返回', toHome: '← 回到总览', zoom: '放大', zoomHint: '滚轮缩放 · 拖动平移 · 双击复原 · Esc 关闭', fR: (a, b) => 'Ic 与磁场（' + a + '–' + b + ' mT）', clickZoom: '点图可以放大。',
     ret: '显示回扫（空心点）', raw: '原始电压（不扣基线）', pin: '＋ 加入对比', pinned: '✓ 已加入对比',
@@ -63,7 +63,7 @@ const TXT = {
     homeLead: '配線を選んで磁場を押すと、その I–V がすぐに出ます。どの I–V にも Ic の決め方（立ち上がり、1 / 10 / 100 µV、最初のジャンプ）を描いてあります。測定したデータだけを並べています。',
     nCurves: '本の I–V', nCfg: '種類の配線', nB: '個の磁場', range: '磁場の範囲',
     opp: 'I+ と I− が正対（180°）', notopp: 'I+ と I− は正対でない', vnear: 'V 電極は I 電極のとなり（10°）', vfar: d => 'V 電極は I 電極から ' + d + '°',
-    variant: 'V 電極が方向依存性の No. と違う',
+    variant: 'V 電極が方向依存性の No. と違う', altH: '12/20 配線の確認（V 電極が違う）', altNote: (n, v) => 'これは 12/20 の配線確認のときのつなぎ方（V ' + v + '）で、ゼロ磁場の I–V だけ。No.' + n + ' の 35 mT / 0 mT 方向依存性のデータはこちら：', altTag: '12/20',
     posNote: '電極の角度は、配線表と電流方向から計算した。試料の写真とは照合していない（回転や鏡像の違いがありうる）。',
     pol_p: '+I 正電流', pol_n: MINUS + 'I 負電流', pol_b: '± 正・負の両方', polT: '電流の向き', back: '← 戻る', toHome: '← 一覧に戻る', zoom: '拡大', zoomHint: 'ホイールで拡大・縮小 · ドラッグで移動 · ダブルクリックで元に戻す · Esc で閉じる', fR: (a, b) => 'Ic と磁場（' + a + '〜' + b + ' mT）', clickZoom: '図を押すと拡大できます。',
     ret: '下りの点も表示（白抜き）', raw: '生の電圧（ベースラインを引かない）', pin: '＋ 比較に追加', pinned: '✓ 比較に追加済み',
@@ -125,6 +125,9 @@ function firstEntry(cfgId) {
   const rs = Object.keys(o).sort((a, b) => runBy[a].ord - runBy[b].ord);
   return o[rs[0]][0];
 }
+/* 同一个 No. 里，V 电极和方向依存性不同、只在 12/20 配置确认时用过的接法 */
+const isAlt = g => g.variant && !byCfg[g.id].dir35 && !byCfg[g.id].dir0;
+const mainOf = g => D.cfgs.find(x => x.no === g.no && x !== g && !isAlt(x));
 const fmtB = B => String(+B.toFixed(2));
 const cfgName = g => 'No.' + g.no;
 const opts = { ret: false, raw: false };
@@ -758,12 +761,14 @@ function renderSide(route) {
     if (n) side.append(A('#/series/' + sr.id, route[0] === 'series' && route[1] === sr.id, t('s_' + sr.id), h('span', { class: 'cnt' }, n)));
   });
   side.append(h('h4', null, t('cfgs')));
-  D.cfgs.forEach(g => {
+  const cfgLink = g => {
     const n = Object.values(byCfg[g.id]).reduce((a, l) => a + l.length, 0);
     side.append(A('#/cfg/' + g.id, route[0] === 'iv' && route[1] === g.id,
       h('span', { class: 'no' }, cfgName(g)), h('span', { class: 'phi' }, g.phi + '°'),
-      h('span', { class: 'w' }, g.ip + '→' + g.im + (g.variant ? ' · V ' + g.vp + MINUS + g.vm : '')), h('span', { class: 'cnt' }, n)));
-  });
+      h('span', { class: 'w' }, g.ip + '→' + g.im + (isAlt(g) ? ' · V ' + g.vp + MINUS + g.vm : '')), h('span', { class: 'cnt' }, n)));
+  };
+  D.cfgs.filter(g => !isAlt(g)).forEach(cfgLink);
+  if (D.cfgs.some(isAlt)) { side.append(h('h4', null, t('altH'))); D.cfgs.filter(isAlt).forEach(cfgLink); }
   const on = side.querySelector('a.on');
   if (on && (on.offsetTop < side.scrollTop || on.offsetTop > side.scrollTop + side.clientHeight - 40)) side.scrollTop = on.offsetTop - 120;
 }
@@ -783,14 +788,18 @@ function renderHome() {
     h('div', null, h('b', null, Bs.size), h('span', null, t('nB'))),
     h('div', null, h('b', null, '0–240 mT'), h('span', null, t('range')))));
   main.append(h('h2', null, t('cfgs')));
-  const cards = h('div', { class: 'cards' });
-  [...D.cfgs].sort((a, b) => (a.phi - b.phi) || (a.vp - b.vp)).forEach(g => {
-    const fs = fieldSummary(g.id);
-    cards.append(h('a', { class: 'card', href: '#/cfg/' + g.id }, wiring(g),
-      h('div', { class: 't' }, cfgName(g), h('span', null, g.phi + '°')),
-      h('div', { class: 's' }, fs.txt + ' · ' + fs.n + ' ' + t('nCurves'))));
-  });
-  main.append(cards);
+  const mkCards = list => {
+    const cards = h('div', { class: 'cards' });
+    [...list].sort((a, b) => (a.phi - b.phi) || (a.vp - b.vp)).forEach(g => {
+      const fs = fieldSummary(g.id);
+      cards.append(h('a', { class: 'card', href: '#/cfg/' + g.id }, wiring(g),
+        h('div', { class: 't' }, cfgName(g), h('span', null, g.phi + '°')),
+        h('div', { class: 's' }, fs.txt + ' · ' + fs.n + ' ' + t('nCurves'))));
+    });
+    return cards;
+  };
+  main.append(mkCards(D.cfgs.filter(g => !isAlt(g))));
+  if (D.cfgs.some(isAlt)) { main.append(h('h2', null, t('altH'))); main.append(mkCards(D.cfgs.filter(isAlt))); }
   main.append(h('p', { class: 'lead', style: 'margin-top:14px' }, t('posNote')));
   main.append(h('p', { class: 'lead' }, t('dl') + ': ', h('a', { href: 'data/index_all_IV.csv', download: '' }, t('all'))));
 }
@@ -858,7 +867,8 @@ function renderIV(cfgId, runId, Bs, pol) {
     h('div', { class: 'meta' },
       h('div', null, h('b', { class: 'r' }, 'I+ ' + g.ip + ' → I' + MINUS + ' ' + g.im), '　', h('b', { class: 'b' }, 'V+ ' + g.vp + ' , V' + MINUS + ' ' + g.vm)),
       h('div', null, g.opp ? t('opp') : t('notopp'), ' · ', g.vfar > 10 ? t('vfar', g.vfar) : t('vnear')),
-      g.variant && byCfg[g.id].dir35 === undefined ? h('div', null, t('variant')) : null)));
+      null)));
+  if (isAlt(g) && mainOf(g)) { const m = mainOf(g); main.append(h('div', { class: 'note' }, t('altNote', g.no, g.vp + MINUS + g.vm), ' ', h('a', { href: '#/cfg/' + m.id, style: 'font-weight:600' }, 'No.' + m.no + '（V ' + m.vp + MINUS + m.vm + '）→'))); }
   if (g.note[lang]) main.append(h('div', { class: 'note' }, g.note[lang]));
   /* 磁场 chips */
   const box = h('div', { class: 'runs' });
