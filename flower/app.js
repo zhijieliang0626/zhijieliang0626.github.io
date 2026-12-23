@@ -43,7 +43,8 @@ const TXT = {
     files: '数据文件', fcsv: '这条 I–V 的 csv', fsrc: '原始文件',
     aborted: '中途中止的测量，数据不完整。',
     phiLead: '35 mT 下各方向的 Ic。0°–180° 是正电流，180°–360° 是负电流（画在 φ + 180° 的位置）。点上面的数字是 No.，带「−」的是负电流。点一下任意一个点，就打开那条 I–V 和 Ic 的取法。',
-    crit: '判据', c_i100: '100 µV', c_jump: '最初的跳变', c_onset: '立ち上がり（3σ）',
+    crit: '判据', c_i100: '100 µV', c_jump: '最初的跳变', c_onset: '立ち上がり（3σ）', c_i01: '拟合线 + 0.1 µV', th01: '拟合线 + 0.1 µV', cap01: '拟合线 + 0.1 µV 的取法（放大）',
+    how01: '拟合线 + 0.1 µV：把 立ち上がり 用的那条拟合直线延长，数据第一次比它高出 0.1 µV 的位置（相邻两点之间按直线内插）。没有 立ち上がり 的 I–V 没有这个值。',
     b3Lead: '配置 No.3（I 38→19，V 37−20）。每个磁场用一次测量：0–30 mT 用 0.25 mT 步长的扫场；35、40、50、150–240 mT 用单独的 I–V；45、60–120 mT 用 15 mT 步长的扫场（负电流）。点任意一个点，打开那条 I–V 和 1 / 10 / 100 µV 各自的取法放大图。',
     b7Lead: '配置 No.7（I 33→14，V 32−15），0–29 mT，0.25 mT 步长，正电流。点任意一个点，打开那条 I–V 和 1 / 10 / 100 µV 各自的取法放大图。',
     f0240: 'Ic 与磁场（0–240 mT）', f030: 'Ic 与磁场（0–30 mT）', f029: 'Ic 与磁场（0–29 mT）',
@@ -82,7 +83,8 @@ const TXT = {
     files: 'データファイル', fcsv: 'この I–V の csv', fsrc: '元のファイル',
     aborted: '途中で止めた測定で、データは不完全。',
     phiLead: '35 mT での各方向の Ic。0°〜180° は正電流、180°〜360° は負電流（φ + 180° の位置に置いた）。点の上の数字は No.、「−」は負電流。点を押すと、その I–V と Ic の決め方が開きます。',
-    crit: '基準', c_i100: '100 µV', c_jump: '最初のジャンプ', c_onset: '立ち上がり（3σ）',
+    crit: '基準', c_i100: '100 µV', c_jump: '最初のジャンプ', c_onset: '立ち上がり（3σ）', c_i01: '直線 + 0.1 µV', th01: '直線 + 0.1 µV', cap01: '直線 + 0.1 µV の決め方（拡大）',
+    how01: '直線 + 0.1 µV：立ち上がりで当てはめた直線を延長し、データがそれより初めて 0.1 µV 高くなる位置（となりの 2 点のあいだを直線で内挿）。立ち上がりがとれない I–V にはこの値がない。',
     b3Lead: '配線 No.3（I 38→19、V 37−20）。磁場ごとに 1 つの測定を使った：0〜30 mT は 0.25 mT 刻み、35・40・50・150〜240 mT は個別の I–V、45・60〜120 mT は 15 mT 刻み（負電流）。点を押すと、その I–V と 1 / 10 / 100 µV の決め方の拡大図が開きます。',
     b7Lead: '配線 No.7（I 33→14、V 32−15）、0〜29 mT、0.25 mT 刻み、正電流。点を押すと、その I–V と 1 / 10 / 100 µV の決め方の拡大図が開きます。',
     f0240: 'Ic と磁場（0〜240 mT）', f030: 'Ic と磁場（0〜30 mT）', f029: 'Ic と磁場（0〜29 mT）',
@@ -467,6 +469,37 @@ function drawClose(c, what) {
   return F.svg;
 }
 
+/* 立ち上がり 的拟合直线 + 0.1 µV 和数据的交点 */
+function drawFit01(c) {
+  const b = branchData(c), an = b.an, on = an.onset, q = an.i01, I = b.I, Vd = b.Vd, nu = b.nu, neg = c.pol < 0, k = q.k, Ic = q.I, col = C.pur;
+  const fit = x => on.c0 + on.c1 * x + b.base(x), thr = x => fit(x) + 0.1;
+  const dI = Math.abs(I[k] - I[k - 1]);
+  const xa = Math.max(0, Math.floor((Ic - Math.max(0.9, 8 * dI)) * 10 + 1e-6) / 10), xb = Math.ceil((Ic + Math.max(0.45, 4 * dI)) * 10 - 1e-6) / 10;
+  const yc = fit(Ic), top = Math.max(0.42, Vd[k] - yc + 0.08);
+  const st = niceStep(top + 0.3, 5), ya = Math.floor((yc - 0.3) / st + 1e-6) * st, yb = Math.ceil((yc + top) / st - 1e-6) * st;
+  const xst = niceStep(xb - xa, 5);
+  const F = Fig({ xr: [xa, xb], yr: [ya, yb], xs: [xst, minorOf(xst)], ys: [st, minorOf(st)], xl: neg ? LBL.mI : LBL.I, yl: neg ? LBL.mV : LBL.V });
+  const j = on.j, w = D.params.nwin, idx = [...Array(nu).keys()].filter(i => i !== k && i !== k - 1);
+  if (opts.ret && I.length > nu) dots(F, I.slice(nu), Vd.slice(nu), { open: true, color: C.gry, r: 4.2 });
+  dots(F, idx.filter(i => i < j - w || i >= j).map(i => I[i]), idx.filter(i => i < j - w || i >= j).map(i => Vd[i]), { r: 4.2 });
+  dots(F, idx.filter(i => i >= j - w && i < j).map(i => I[i]), idx.filter(i => i >= j - w && i < j).map(i => Vd[i]), { r: 4.2, color: C.grn });
+  const xl0 = Math.max(xa, on.x0);
+  s('line', { x1: F.X(xl0), y1: F.Y(fit(xl0)), x2: F.X(on.x1), y2: F.Y(fit(on.x1)), stroke: C.grn, 'stroke-width': 2.2 }, F.g);
+  s('line', { x1: F.X(on.x1), y1: F.Y(fit(on.x1)), x2: F.X(xb), y2: F.Y(fit(xb)), stroke: C.grn, 'stroke-width': 1.6, 'stroke-dasharray': '4 5' }, F.g);
+  s('line', { x1: F.X(xa), y1: F.Y(thr(xa)), x2: F.X(xb), y2: F.Y(thr(xb)), stroke: '#777', 'stroke-width': 1.6, 'stroke-dasharray': '9 6' }, F.g);
+  s('line', { x1: F.X(I[k - 1]), y1: F.Y(Vd[k - 1]), x2: F.X(I[k]), y2: F.Y(Vd[k]), stroke: col, 'stroke-width': 2.4 }, F.g);
+  dots(F, [I[k - 1], I[k]], [Vd[k - 1], Vd[k]], { r: 5.4, color: col });
+  const p = ring(F, Ic, thr(Ic), col, 11);
+  s('line', { x1: F.X(Ic), y1: F.Y(thr(Ic)), x2: F.X(Ic), y2: F.y0, stroke: col, 'stroke-width': 1.8, 'stroke-dasharray': '4 5' }, F.g);
+  const n = Math.ceil((F.y0 - F.Y(thr(Ic))) / 14); for (let i = 1; i < n; i++) F.pts.push([F.X(Ic), F.Y(thr(Ic)) + (F.y0 - F.Y(thr(Ic))) * i / n]);
+  for (let x = xa; x <= xb; x += (xb - xa) / 40) { F.pts.push([F.X(x), F.Y(fit(x))]); F.pts.push([F.X(x), F.Y(thr(x))]); }
+  if (p) put(F, Ic.toFixed(2) + ' µA', 30, col, around(p[0], p[1], 1));
+  const xm = xa + 0.3 * (xb - xa);
+  put(F, 'fit + 0.1 µV', 28, '#777', [{ x: F.X(xm), y: F.Y(thr(xm)) - 14, a: 'middle' }, { x: F.X(xa) + 10, y: F.Y(thr(xa)) - 14, a: 'start' }, { x: F.X(xm), y: F.Y(thr(xm)) - 46, a: 'middle' }]);
+  put(F, 'fit', 28, C.grn, [{ x: F.X(xm), y: F.Y(fit(xm)) + 38, a: 'middle' }, { x: F.X(xa) + 30, y: F.Y(fit(xa)) + 38, a: 'middle' }, { x: F.X(xm), y: F.Y(fit(xm)) + 70, a: 'middle' }]);
+  return F.svg;
+}
+
 /* ------------------------------------------------------------------ 对比图 */
 function drawCmp(kind, list) {
   const bd = list.map(branchData);
@@ -535,7 +568,7 @@ function link(F, hrefStr, title) {
   const tt = s('title', null, a); tt.textContent = title;
   return a;
 }
-const critVal = (c, k) => k === 'onset' ? (c.an.onset ? c.an.onset.I : null) : k === 'jump' ? (c.an.jumps.length ? c.an.jumps[0][0] : null) : c.an[k];
+const critVal = (c, k) => k === 'i01' ? (c.an.i01 ? c.an.i01.I : null) : k === 'onset' ? (c.an.onset ? c.an.onset.I : null) : k === 'jump' ? (c.an.jumps.length ? c.an.jumps[0][0] : null) : c.an[k];
 /* 方向依存性的数据：ds = '35' | '0' | 'r'（35 mT ÷ 0 mT） */
 function phiRows(ds, crit) {
   const mk = c => { const g = cfgBy[c.cfg]; return { c, g, th: g.phi + (c.pol < 0 ? 180 : 0), v: critVal(c, crit), lab: g.no + (c.pol < 0 ? MINUS : '') }; };
@@ -551,7 +584,7 @@ function phiRows(ds, crit) {
   return rows.sort((a, b) => a.th - b.th);
 }
 function phiAxis(ds, crit, rows) {
-  if (ds === '35') return crit === 'onset' ? { max: 3, ys: [1, 0.5] } : { max: 12, ys: [2, 1] };
+  if (ds === '35' && crit !== 'i01') return crit === 'onset' ? { max: 3, ys: [1, 0.5] } : { max: 12, ys: [2, 1] };
   const m = Math.max(...rows.map(r => r.v)), st = niceStep(m * 1.15, 6);
   return { max: Math.ceil(m * 1.06 / st - 1e-6) * st, ys: [st, minorOf(st)] };
 }
@@ -568,7 +601,7 @@ function fit2(rows) {
   const res = P.reduce((q, r) => q + Math.abs(r.v - f(r.th)), 0) / P.length;
   return { a: sol[0], b: amp, phi0: ph, f, n: P.length, res };
 }
-const critLabOf = crit => crit === 'i100' ? [{ t: 'V', i: 1 }, ' = 100 µV'] : crit === 'jump' ? 'first jump' : 'onset (3σ)';
+const critLabOf = crit => crit === 'i100' ? [{ t: 'V', i: 1 }, ' = 100 µV'] : crit === 'jump' ? 'first jump' : crit === 'i01' ? ['onset fit + 0.1 µV'] : 'onset (3σ)';
 const fitLabel = (ft, ds) => { const d = ds === 'r' ? 3 : 2; return [ds === 'r' ? 'ratio' : { t: 'I', i: 1 }, ds === 'r' ? '' : { t: 'c', sub: 1 }, ' = ' + ft.a.toFixed(d) + ' + ' + ft.b.toFixed(d) + ' cos 2(', { t: 'φ', i: 1 }, ' ' + MINUS + ' ' + ft.phi0.toFixed(0) + '°)']; };
 const phiTitle = (r, ds) => 'No.' + r.lab + '   φ = ' + r.th + '°   ' + (ds === 'r' ? 'Ic(35 mT) ' + r.v35.toFixed(2) + ' ÷ Ic(0 mT) ' + r.v0.toFixed(2) + ' = ' + r.v.toFixed(3) : 'Ic = ' + r.v.toFixed(2) + ' µA');
 function phiMarker(a, r, px, py) { if (r.g.vfar > 10) marker(a, 'circ', px, py, C.grn, 8.5, true); else if (r.g.opp) marker(a, 'tri', px, py, C.red, 10.5); else marker(a, 'circ', px, py, C.grn, 8.5); }
@@ -834,6 +867,7 @@ function valTable(curves) {
   const ua = v => v === null || v === undefined ? h('small', null, t('notReached')) : v.toFixed(2) + ' µA';
   if (curves.length > 1) row('', null, c => c.pol > 0 ? '+I' : MINUS + 'I');
   row(t('onset'), C.grn, c => c.an.onset ? [c.an.onset.I.toFixed(2) + ' µA ', h('small', null, 'σ = ' + c.an.onset.sig.toFixed(3) + ' µV')] : h('small', null, t('none')));
+  row(t('th01'), C.pur, c => c.an.i01 ? c.an.i01.I.toFixed(2) + ' µA' : h('small', null, t('none')));
   row(t('th', 1), C.blu, c => ua(c.an.i1));
   row(t('th', 5), null, c => ua(c.an.i5));
   row(t('th', 10), C.blk, c => ua(c.an.i10));
@@ -901,6 +935,7 @@ function renderIV(cfgId, runId, Bs, pol) {
   if (!both) {
     const c0 = curves[0];
     if (c0.an.onset) cards.push(figcard(drawIV('onset', curves, false, true), t('capOn'), 'IV_onset_' + name));
+    if (c0.an.i01) cards.push(figcard(drawFit01(c0), t('cap01'), 'IV_fit0p1uV_' + name));
     [1, 10, 100].forEach(v => { if (c0.an['i' + v] !== null) cards.push(figcard(drawClose(c0, v), t('capTh', v), 'IV_' + v + 'uV_' + name)); });
     if (c0.an.jumps.length) cards.push(figcard(drawClose(c0, 'jump'), t('capJump'), 'IV_jump_' + name));
   }
@@ -913,6 +948,7 @@ function renderIV(cfgId, runId, Bs, pol) {
   ul.append(h('li', null, t('how1')));
   ul.append(h('li', null, an.method === 'field' ? t('how2f', (an.slope < 0 ? MINUS : '') + Math.abs(an.slope).toFixed(3)) : t('how2d')));
   ul.append(h('li', null, h('span', { class: 'c', style: 'color:' + C.grn }, '● '), t('how3', D.params.nwin, D.params.nkeep)));
+  ul.append(h('li', null, h('span', { class: 'c', style: 'color:' + C.pur }, '● '), t('how01')));
   ul.append(h('li', null, h('span', { class: 'c', style: 'color:' + C.blu }, '● '), h('span', { class: 'c' }, '● '), h('span', { class: 'c', style: 'color:' + C.red }, '● '), t('how4')));
   ul.append(h('li', null, h('span', { class: 'c', style: 'color:' + C.org }, '● '), t('how5')));
   how.append(ul);
@@ -927,7 +963,7 @@ function renderIV(cfgId, runId, Bs, pol) {
 function renderSum(kind, arg, arg2) {
   if (kind === 'phi') {
     let ds = '35', crit = 'i100';
-    const CR = ['i100', 'jump', 'onset'];
+    const CR = ['i100', 'jump', 'onset', 'i01'];
     if (CR.includes(arg)) crit = arg; else { if (['35', '0', 'r'].includes(arg)) ds = arg; if (CR.includes(arg2)) crit = arg2; }
     const rows = phiRows(ds, crit), nos = [...new Set(phiRows(ds === '35' ? '35' : ds, 'i100').map(r => r.g.no))].sort((a, b) => a - b);
     main.append(h('h1', null, 'I', h('sub', null, 'c'), ' – φ', h('small', null, ds === 'r' ? 'Ic(35 mT) ÷ Ic(0 mT)' : 'B = ' + ds + ' mT')));

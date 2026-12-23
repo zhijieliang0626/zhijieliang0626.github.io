@@ -8,7 +8,7 @@
 做的事:
   1. 读 `方向依存性/35mT/`、`方向依存性/0mT/` 和 `Flower/Flower_261220/` 里的全部 I–V
   2. 一个文件里有多个磁场的，按磁场拆开；正负电流拆开
-  3. 每条 I–V 算 Ic（立ち上がり 3σ、1/5/10/100 µV、最初のジャンプ），方法和 Notion 的页面相同
+  3. 每条 I–V 算 Ic（立ち上がり 3σ、拟合直线 + 0.1 µV、1/5/10/100 µV、最初のジャンプ），方法和 Notion 的页面相同
   4. 按「电极配置 / 磁场」分类写到 data/ ，并生成 data.js（网站直接读）
 原始文件不做任何改动。
 """
@@ -96,6 +96,15 @@ def analyse(I, V, method, B=0.0, s0=0.0):
     if on and Vc[on['j'] - 1] > 1.0:
         on = None      # 没有平的部分（高磁场）：拟合直线跟着曲线走，立ち上がり 没有意义，不取
     r['onset'] = on
+    # 0.1 µV（以 立ち上がり 的拟合直线为基准）：数据比拟合直线高出 0.1 µV 的位置，相邻两点之间线性内插
+    r['i01'] = None
+    if on:
+        dev = Vc - (on['c0'] + on['c1'] * I)
+        k = on['j']
+        while k - 1 > on['j'] - NWIN and dev[k - 1] > 0.1:
+            k -= 1
+        if dev[k] > 0.1 and dev[k - 1] <= 0.1:
+            r['i01'] = dict(I=float(I[k - 1] + (0.1 - dev[k - 1]) * (I[k] - I[k - 1]) / (dev[k] - dev[k - 1])), k=int(k))
     dv, st = np.diff(Vc), np.diff(I)
     big = np.where((dv > 20) & (dv / np.maximum(st, 1e-9) > 200))[0] if len(I) > 1 else []
     r['jumps'] = [[float(I[j + 1]), float(dv[j]), int(j)] for j in big]
@@ -343,7 +352,7 @@ def finish(s3, s7):
         rows.append(dict(config='No.%d' % g['no'], I_plus=g['ip'], I_minus=g['im'], V_plus=g['vp'], V_minus=g['vm'], phi_deg=g['phi'],
                          B_mT=c['B'], run=c['run'], polarity='+' if c['pol'] > 0 else '-', date=c['date'], T_mK=c['T'], n_points=c['n'],
                          aborted='yes' if c['aborted'] else '',
-                         Ic_onset_uA=f(an['onset']['I'] if an['onset'] else None), Ic_1uV_uA=f(an['i1']), Ic_5uV_uA=f(an['i5']), Ic_10uV_uA=f(an['i10']),
+                         Ic_onset_uA=f(an['onset']['I'] if an['onset'] else None), Ic_0p1uV_above_onset_fit_uA=f(an['i01']['I'] if an['i01'] else None), Ic_1uV_uA=f(an['i1']), Ic_5uV_uA=f(an['i5']), Ic_10uV_uA=f(an['i10']),
                          Ic_100uV_uA=f(an['i100']), first_jump_uA=f(an['jumps'][0][0] if an['jumps'] else None),
                          jump_size_uV=f(an['jumps'][0][1] if an['jumps'] else None),
                          baseline_offset_uV=round(an['off'], 3), baseline_slope_uV_per_uA=round(an['slope'], 4),
