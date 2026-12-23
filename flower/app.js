@@ -13,7 +13,12 @@ const MINUS = '\u2212';
 /* ------------------------------------------------------------------ i18n */
 const TXT = {
   zh: {
-    home: '总览', sums: '汇总图', sumPhi: 'Ic – 电流方向 φ（35 mT）', sumB3: 'Ic – 磁场（No.3）', sumB7: 'Ic – 磁场（No.7）',
+    home: '总览', sums: '汇总图', sumPhi: 'Ic – 电流方向 φ（35 mT）', sumPhi0: 'Ic – 电流方向 φ（0 mT）', sumPhiR: 'Ic – 电流方向 φ（35 mT ÷ 0 mT）', s_dir0: '方向依存性 0 mT',
+    ds_35: '35 mT', ds_0: '0 mT', ds_r: '35 mT ÷ 0 mT', dsT: '数据', capXY: 'Ic 与电流方向', capPol: '极坐标', capXYf: 'Ic 与电流方向 + 二重对称拟合', capPolf: '极坐标 + 二重对称拟合', fitH: '二重对称拟合',
+    fitTxt: (n, res, u) => '用 a + b cos 2(φ − φ₀) 对 ' + n + ' 个点做最小二乘拟合（不含 No.8，它的 V 电极位置不同）。点和拟合曲线的差平均 ' + res + u + '。',
+    phi0Lead: nos => '0 mT 下各方向的 Ic。目前测了 ' + nos.length + ' 个方向（No.' + nos.join('、') + '），每个方向正负电流各一条。画法和 35 mT 的图相同。',
+    phiRLead: nos => '同一个配置、同一个电流方向的 Ic(35 mT) ÷ Ic(0 mT)。用来消掉电极之间的差别。只有 0 mT 也测过的方向（No.' + nos.join('、') + '）有这个值。点一下打开 35 mT 的 I–V。',
+    noData: '这个判据下没有可以画的点。', sumB3: 'Ic – 磁场（No.3）', sumB7: 'Ic – 磁场（No.7）',
     series: '按测量系列', cfgs: '按电极配置', cmp: '对比', cmpN: n => '对比（' + n + '）',
     s_zero: '零磁场 I–V（配置确认）', s_b3: '磁场依存性 No.3', s_dir: '方向依存性 35 mT', s_b7: '磁场依存性 No.7', s_abort: '中途中止的测量',
     homeLead: '点一个电极配置，再点磁场，就直接显示那条 I–V。每张 I–V 上都标出了 Ic 的取法（立ち上がり、1 / 10 / 100 µV、最初的跳变）。只列出实际测过的数据。',
@@ -47,7 +52,12 @@ const TXT = {
     dl: '下载', all: '全部 I–V 的一览表（csv）', srs: '系列',
   },
   ja: {
-    home: '一覧', sums: 'まとめの図', sumPhi: 'Ic – 電流方向 φ（35 mT）', sumB3: 'Ic – 磁場（No.3）', sumB7: 'Ic – 磁場（No.7）',
+    home: '一覧', sums: 'まとめの図', sumPhi: 'Ic – 電流方向 φ（35 mT）', sumPhi0: 'Ic – 電流方向 φ（0 mT）', sumPhiR: 'Ic – 電流方向 φ（35 mT ÷ 0 mT）', s_dir0: '方向依存性 0 mT',
+    ds_35: '35 mT', ds_0: '0 mT', ds_r: '35 mT ÷ 0 mT', dsT: 'データ', capXY: 'Ic と電流方向', capPol: '極座標', capXYf: 'Ic と電流方向 + 2 回対称フィット', capPolf: '極座標 + 2 回対称フィット', fitH: '2 回対称フィット',
+    fitTxt: (n, res, u) => 'a + b cos 2(φ − φ₀) を ' + n + ' 点に最小二乗で当てはめた（No.8 は V 電極の位置が違うので除いた）。点とフィットのずれは平均 ' + res + u + '。',
+    phi0Lead: nos => '0 mT での各方向の Ic。いま測ってあるのは ' + nos.length + ' 方向（No.' + nos.join('・') + '）で、方向ごとに正・負の電流が 1 本ずつ。図の描き方は 35 mT と同じ。',
+    phiRLead: nos => '同じ配線・同じ電流の向きでの Ic(35 mT) ÷ Ic(0 mT)。電極ごとの差を消すため。0 mT も測った方向（No.' + nos.join('・') + '）だけ値がある。点を押すと 35 mT の I–V が開きます。',
+    noData: 'この基準では描ける点がありません。', sumB3: 'Ic – 磁場（No.3）', sumB7: 'Ic – 磁場（No.7）',
     series: '測定シリーズ', cfgs: '配線（No.）', cmp: '比較', cmpN: n => '比較（' + n + '）',
     s_zero: 'ゼロ磁場 I–V（配線の確認）', s_b3: '磁場依存性 No.3', s_dir: '方向依存性 35 mT', s_b7: '磁場依存性 No.7', s_abort: '途中で止めた測定',
     homeLead: '配線を選んで磁場を押すと、その I–V がすぐに出ます。どの I–V にも Ic の決め方（立ち上がり、1 / 10 / 100 µV、最初のジャンプ）を描いてあります。測定したデータだけを並べています。',
@@ -87,7 +97,7 @@ const t = (k, ...a) => { const v = TXT[lang][k]; return typeof v === 'function' 
 
 const SERIES = [
   { id: 'zero', runs: ['cfg0'] }, { id: 'b3', runs: ['step15', 'single', 'step1', 'fine'] },
-  { id: 'dir', runs: ['dir35'] }, { id: 'b7', runs: ['fine7'] }];
+  { id: 'dir', runs: ['dir35'] }, { id: 'dir0', runs: ['dir0'] }, { id: 'b7', runs: ['fine7'] }];
 
 /* ------------------------------------------------------------------ data index */
 const cfgBy = {}; D.cfgs.forEach(c => { cfgBy[c.id] = c; });
@@ -168,6 +178,7 @@ const LBL = {
   I: [{ t: 'I', i: 1 }, ' (µA)'], V: [{ t: 'V', i: 1 }, ' (µV)'], Ic: [{ t: 'I', i: 1 }, { t: 'c', sub: 1 }, ' (µA)'],
   B: [{ t: 'B', i: 1 }, ' (mT)'], phi: [{ t: 'φ', i: 1 }, ' (deg)'],
   mI: [MINUS, { t: 'I', i: 1 }, ' (µA)'], mV: [MINUS, { t: 'V', i: 1 }, ' (µV)'],
+  ratio: [{ t: 'I', i: 1 }, { t: 'c', sub: 1 }, '(35 mT) / ', { t: 'I', i: 1 }, { t: 'c', sub: 1 }, '(0 mT)'],
 };
 
 /* ------------------------------------------------------------------ figure frame (小林さん式) */
@@ -522,28 +533,105 @@ function link(F, hrefStr, title) {
   return a;
 }
 const critVal = (c, k) => k === 'onset' ? (c.an.onset ? c.an.onset.I : null) : k === 'jump' ? (c.an.jumps.length ? c.an.jumps[0][0] : null) : c.an[k];
-function figPhi(crit) {
-  const rows = D.curves.filter(c => c.run === 'dir35').map(c => { const g = cfgBy[c.cfg]; return { c, g, th: g.phi + (c.pol < 0 ? 180 : 0), v: critVal(c, crit), lab: g.no + (c.pol < 0 ? MINUS : '') }; })
-    .filter(r => r.v !== null).sort((a, b) => a.th - b.th);
-  const ymax = crit === 'onset' ? 3 : 12;
-  const F = Fig({ W: 1100, H: 660, m: { l: 0.105, r: 0.975, t: 0.845, b: 0.165 }, xr: [0, 360], yr: [0, ymax], xs: [60, 30], ys: crit === 'onset' ? [1, 0.5] : [2, 1], xl: LBL.phi, yl: LBL.Ic, ylx: 38 });
+/* 方向依存性的数据：ds = '35' | '0' | 'r'（35 mT ÷ 0 mT） */
+function phiRows(ds, crit) {
+  const mk = c => { const g = cfgBy[c.cfg]; return { c, g, th: g.phi + (c.pol < 0 ? 180 : 0), v: critVal(c, crit), lab: g.no + (c.pol < 0 ? MINUS : '') }; };
+  let rows;
+  if (ds === 'r') {
+    rows = [];
+    D.curves.filter(c => c.run === 'dir35').forEach(c => {
+      const e0 = ENT[c.cfg + '/dir0/0'], c0 = e0 ? e0[c.pol > 0 ? 'p' : 'n'] : null; if (!c0) return;
+      const r = mk(c), v0 = critVal(c0, crit); if (r.v === null || v0 === null) return;
+      r.v35 = r.v; r.v0 = v0; r.v = r.v35 / v0; rows.push(r);
+    });
+  } else rows = D.curves.filter(c => c.run === (ds === '0' ? 'dir0' : 'dir35')).map(mk).filter(r => r.v !== null);
+  return rows.sort((a, b) => a.th - b.th);
+}
+function phiAxis(ds, crit, rows) {
+  if (ds === '35') return crit === 'onset' ? { max: 3, ys: [1, 0.5] } : { max: 12, ys: [2, 1] };
+  const m = Math.max(...rows.map(r => r.v)), st = niceStep(m * 1.15, 6);
+  return { max: Math.ceil(m * 1.06 / st - 1e-6) * st, ys: [st, minorOf(st)] };
+}
+/* 二重对称：v = a + b cos 2(φ − φ0)，最小二乘（不含 No.8） */
+function fit2(rows) {
+  const P = rows.filter(r => r.g.vfar <= 10); if (P.length < 4) return null;
+  const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], y = [0, 0, 0];
+  P.forEach(r => { const th = r.th * Math.PI / 180, f = [1, Math.cos(2 * th), Math.sin(2 * th)]; for (let i = 0; i < 3; i++) { y[i] += f[i] * r.v; for (let k = 0; k < 3; k++) A[i][k] += f[i] * f[k]; } });
+  const det = M => M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
+  const d0 = det(A); if (Math.abs(d0) < 1e-12) return null;
+  const sol = [0, 1, 2].map(k => det(A.map((row, i) => row.map((v, q) => (q === k ? y[i] : v)))) / d0);
+  const amp = Math.hypot(sol[1], sol[2]); let ph = Math.atan2(sol[2], sol[1]) / 2 * 180 / Math.PI; ph = ((ph % 180) + 180) % 180;
+  const f = thDeg => sol[0] + sol[1] * Math.cos(2 * thDeg * Math.PI / 180) + sol[2] * Math.sin(2 * thDeg * Math.PI / 180);
+  const res = P.reduce((q, r) => q + Math.abs(r.v - f(r.th)), 0) / P.length;
+  return { a: sol[0], b: amp, phi0: ph, f, n: P.length, res };
+}
+const critLabOf = crit => crit === 'i100' ? [{ t: 'V', i: 1 }, ' = 100 µV'] : crit === 'jump' ? 'first jump' : 'onset (3σ)';
+const fitLabel = (ft, ds) => { const d = ds === 'r' ? 3 : 2; return [ds === 'r' ? 'ratio' : { t: 'I', i: 1 }, ds === 'r' ? '' : { t: 'c', sub: 1 }, ' = ' + ft.a.toFixed(d) + ' + ' + ft.b.toFixed(d) + ' cos 2(', { t: 'φ', i: 1 }, ' ' + MINUS + ' ' + ft.phi0.toFixed(0) + '°)']; };
+const phiTitle = (r, ds) => 'No.' + r.lab + '   φ = ' + r.th + '°   ' + (ds === 'r' ? 'Ic(35 mT) ' + r.v35.toFixed(2) + ' ÷ Ic(0 mT) ' + r.v0.toFixed(2) + ' = ' + r.v.toFixed(3) : 'Ic = ' + r.v.toFixed(2) + ' µA');
+function phiMarker(a, r, px, py) { if (r.g.vfar > 10) marker(a, 'circ', px, py, C.grn, 8.5, true); else if (r.g.opp) marker(a, 'tri', px, py, C.red, 10.5); else marker(a, 'circ', px, py, C.grn, 8.5); }
+function figPhi(ds, crit, rows, ft) {
+  const ax = phiAxis(ds, crit, rows), ymax = ax.max;
+  const F = Fig({ W: 1100, H: 660, m: { l: 0.105, r: 0.975, t: 0.845, b: 0.165 }, xr: [0, 360], yr: [0, ymax], xs: [60, 30], ys: ax.ys, xl: LBL.phi, yl: ds === 'r' ? LBL.ratio : LBL.Ic, ylx: 38 });
+  if (ft) { let dd = ''; for (let th = 0; th <= 360; th += 2) dd += (th ? 'L' : 'M') + F.X(th).toFixed(1) + ' ' + F.Y(ft.f(th)).toFixed(1); s('path', { d: dd, fill: 'none', stroke: C.blk, 'stroke-width': 2 }, F.g); }
   let lvl = 0, prev = -99;
   rows.forEach(r => {
     const px = F.X(r.th), py = F.Y(r.v);
-    const a = link(F, hrefCurve(r.c), 'No.' + r.lab + '   φ = ' + r.th + '°   Ic = ' + r.v.toFixed(2) + ' µA');
+    const a = link(F, hrefCurve(r.c), phiTitle(r, ds));
     s('circle', { cx: px, cy: py, r: 15, fill: 'transparent' }, a);
-    if (r.g.vfar > 10) marker(a, 'circ', px, py, C.grn, 8.5, true); else if (r.g.opp) marker(a, 'tri', px, py, C.red, 10.5); else marker(a, 'circ', px, py, C.grn, 8.5);
+    phiMarker(a, r, px, py);
     lvl = (r.th - prev < 9) ? 1 - lvl : 0; prev = r.th;
     const ty = F.y1 - 8 - lvl * 46;
     const tx = s('text', { x: px + 6, y: ty, 'font-size': 18, transform: 'rotate(-90 ' + (px + 6) + ' ' + ty + ')' }, a); tx.textContent = r.lab;
   });
-  const critLab = crit === 'i100' ? [{ t: 'V', i: 1 }, ' = 100 µV'] : crit === 'jump' ? 'first jump' : 'onset (3σ)';
-  const ly = ymax * 0.275, dy = ymax * 0.085, hasFar = rows.some(r => r.g.vfar > 10);
-  rich(F.top, F.X(10), F.Y(ly) + 10, critLab, 33);
-  marker(F.top, 'tri', F.X(118), F.Y(ly), C.red, 10.5); rich(F.top, F.X(126), F.Y(ly) + 10, [{ t: 'I', i: 1 }, '+ , ', { t: 'I', i: 1 }, MINUS + '  opposite'], 30);
-  marker(F.top, 'circ', F.X(118), F.Y(ly - dy), C.grn, 8.5); rich(F.top, F.X(126), F.Y(ly - dy) + 10, 'not exactly opposite', 30);
-  if (hasFar) { marker(F.top, 'circ', F.X(118), F.Y(ly - 2 * dy), C.grn, 8.5, true); rich(F.top, F.X(126), F.Y(ly - 2 * dy) + 10, ['No.8: ', { t: 'V', i: 1 }, ' 30° from ', { t: 'I', i: 1 }], 30); }
+  const ly = ymax * 0.275, dy = ymax * 0.085, hasFar = rows.some(r => r.g.vfar > 10), hasOpp = rows.some(r => r.g.opp), hasNot = rows.some(r => !r.g.opp && r.g.vfar <= 10);
+  rich(F.top, F.X(10), F.Y(ly) + 10, critLabOf(crit), 33);
+  if (ft) { rich(F.top, F.X(10), F.Y(ly - 1.3 * dy) + 10, fitLabel(ft, ds), 31); return F.svg; }
+  let k = 0;
+  if (hasOpp) { marker(F.top, 'tri', F.X(118), F.Y(ly - k * dy), C.red, 10.5); rich(F.top, F.X(126), F.Y(ly - k * dy) + 10, [{ t: 'I', i: 1 }, '+ , ', { t: 'I', i: 1 }, MINUS + '  opposite'], 30); k++; }
+  if (hasNot) { marker(F.top, 'circ', F.X(118), F.Y(ly - k * dy), C.grn, 8.5); rich(F.top, F.X(126), F.Y(ly - k * dy) + 10, 'not exactly opposite', 30); k++; }
+  if (hasFar) { marker(F.top, 'circ', F.X(118), F.Y(ly - k * dy), C.grn, 8.5, true); rich(F.top, F.X(126), F.Y(ly - k * dy) + 10, ['No.8: ', { t: 'V', i: 1 }, ' 30° from ', { t: 'I', i: 1 }], 30); }
   return F.svg;
+}
+function figPolar(ds, crit, rows, ft) {
+  const rmax = phiAxis(ds, crit, rows).max, W = 820, H = ft ? 950 : 900, cx = 410, cy = 512, R = 255;
+  const svg = s('svg', { xmlns: NS, viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, 'font-family': FONT });
+  s('rect', { x: 0, y: 0, width: W, height: H, fill: '#fff' }, svg);
+  const P = (th, v) => { const a = th * Math.PI / 180, rr = v / rmax * R; return [cx + rr * Math.cos(a), cy - rr * Math.sin(a)]; };
+  const grid = s('g', { stroke: '#b0b0b0', 'stroke-width': 1.1, fill: 'none' }, svg);
+  const rst = niceStep(rmax, 2.5), dgt = rst >= 1 ? 0 : 1;
+  for (let v = rst; v <= rmax + 1e-9; v += rst) s('circle', { cx, cy, r: v / rmax * R }, grid);
+  for (let th = 0; th < 360; th += 30) { const p = P(th, rmax); s('line', { x1: cx, y1: cy, x2: p[0], y2: p[1] }, grid); }
+  s('circle', { cx, cy, r: R, fill: 'none', stroke: '#000', 'stroke-width': 2.5 }, svg);
+  for (let v = rst; v <= rmax + 1e-9; v += rst) {
+    if (Math.abs(v - rmax) < 1e-9) continue;
+    const p = P(112, v), tt = v.toFixed(dgt), w = textW(tt, 30);
+    s('rect', { x: p[0] - w / 2 - 4, y: p[1] - 17, width: w + 8, height: 32, fill: '#fff' }, svg);
+    const tx = s('text', { x: p[0], y: p[1] + 10, 'font-size': 30, 'text-anchor': 'middle' }, svg); tx.textContent = tt;
+  }
+  for (let th = 0; th < 360; th += 30) { const a = th * Math.PI / 180, x = cx + (R + 98) * Math.cos(a), y = cy - (R + 98) * Math.sin(a); const tx = s('text', { x, y: y + 12, 'font-size': 34, 'text-anchor': 'middle' }, svg); tx.textContent = th + '°'; }
+  const top = s('g', null, svg);
+  if (ft) { let dd = ''; for (let th = 0; th <= 360; th += 2) { const p = P(th, Math.max(0, ft.f(th))); dd += (th ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); } s('path', { d: dd + 'Z', fill: 'none', stroke: C.blk, 'stroke-width': 2 }, top); }
+  let lvl = 0, prev = -99;
+  rows.forEach(r => {
+    const p = P(r.th, r.v), a = s('a', { href: hrefCurve(r.c), style: 'cursor:pointer' }, top);
+    const tt = s('title', null, a); tt.textContent = phiTitle(r, ds);
+    s('circle', { cx: p[0], cy: p[1], r: 15, fill: 'transparent' }, a);
+    phiMarker(a, r, p[0], p[1]);
+    lvl = (r.th - prev < 9) ? 1 - lvl : 0; prev = r.th;
+    const ang = r.th * Math.PI / 180, rr = R + 20 + lvl * 24;
+    const tx = s('text', { x: cx + rr * Math.cos(ang), y: cy - rr * Math.sin(ang) + 6, 'font-size': 17, 'text-anchor': 'middle' }, a); tx.textContent = r.lab;
+  });
+  rich(svg, 24, 62, ds === 'r' ? LBL.ratio : LBL.Ic, 41);
+  rich(svg, 24, 116, critLabOf(crit), 33);
+  if (ft) rich(svg, W / 2, H - 22, fitLabel(ft, ds), 32, { 'text-anchor': 'middle' });
+  else {
+    const hasFar = rows.some(r => r.g.vfar > 10), hasOpp = rows.some(r => r.g.opp), hasNot = rows.some(r => !r.g.opp && r.g.vfar <= 10);
+    let y = 34; const lx = ds === 'r' ? 520 : 470;
+    if (hasOpp) { marker(svg, 'tri', lx, y, C.red, 10.5); rich(svg, lx + 22, y + 10, [{ t: 'I', i: 1 }, '+ , ', { t: 'I', i: 1 }, MINUS + '  opposite'], 28); y += 38; }
+    if (hasNot) { marker(svg, 'circ', lx, y, C.grn, 8.5); rich(svg, lx + 22, y + 10, 'not exactly opposite', 28); y += 38; }
+    if (hasFar) { marker(svg, 'circ', lx, y, C.grn, 8.5, true); rich(svg, lx + 22, y + 10, ['No.8: ', { t: 'V', i: 1 }, ' 30° from ', { t: 'I', i: 1 }], 28); }
+  }
+  return svg;
 }
 function figB(rows, xr, xs, fit) {
   rows = rows.filter(r => r.c.B >= xr[0] - 1e-9 && r.c.B <= xr[1] + 1e-9);
@@ -645,7 +733,9 @@ function renderSide(route) {
   const A = (hrefStr, on, ...kids) => h('a', { href: hrefStr, class: on ? 'on' : '' }, ...kids);
   side.append(A('#/', route[0] === '', t('home')));
   side.append(h('h4', null, t('sums')));
-  side.append(A('#/sum/phi', route[0] === 'sum' && route[1] === 'phi', t('sumPhi')));
+  const phiDs = route[0] === 'sum' && route[1] === 'phi' ? (['0', 'r'].includes(route[2]) ? route[2] : '35') : null;
+  side.append(A('#/sum/phi/35', phiDs === '35', t('sumPhi')));
+  if (byRun.dir0) { side.append(A('#/sum/phi/0', phiDs === '0', t('sumPhi0'))); side.append(A('#/sum/phi/r', phiDs === 'r', t('sumPhiR'))); }
   side.append(A('#/sum/b3', route[0] === 'sum' && route[1] === 'b3', t('sumB3')));
   side.append(A('#/sum/b7', route[0] === 'sum' && route[1] === 'b7', t('sumB7')));
   side.append(h('h4', null, t('series')));
@@ -810,15 +900,29 @@ function renderIV(cfgId, runId, Bs, pol) {
   if (curves.some(c => c.pol < 0)) left.append(h('p', { class: 'lead', style: 'font-size:12.5px;margin-top:6px' }, t('mag')));
   main.append(h('div', { class: 'below' }, left, how));
 }
-function renderSum(kind, arg) {
+function renderSum(kind, arg, arg2) {
   if (kind === 'phi') {
-    const crit = ['i100', 'jump', 'onset'].includes(arg) ? arg : 'i100';
-    main.append(h('h1', null, 'I', h('sub', null, 'c'), ' – φ', h('small', null, 'B = 35 mT')));
-    main.append(h('p', { class: 'lead' }, t('phiLead')));
+    let ds = '35', crit = 'i100';
+    const CR = ['i100', 'jump', 'onset'];
+    if (CR.includes(arg)) crit = arg; else { if (['35', '0', 'r'].includes(arg)) ds = arg; if (CR.includes(arg2)) crit = arg2; }
+    const rows = phiRows(ds, crit), nos = [...new Set(phiRows(ds === '35' ? '35' : ds, 'i100').map(r => r.g.no))].sort((a, b) => a - b);
+    main.append(h('h1', null, 'I', h('sub', null, 'c'), ' – φ', h('small', null, ds === 'r' ? 'Ic(35 mT) ÷ Ic(0 mT)' : 'B = ' + ds + ' mT')));
+    main.append(h('p', { class: 'lead' }, ds === '35' ? t('phiLead') : ds === '0' ? t('phi0Lead', nos) : t('phiRLead', nos)));
+    const dsg = h('div', { class: 'pol' }, h('span', { class: 'polt' }, t('dsT')));
+    [['35', 'pp'], ['0', 'pn'], ['r', 'pb']].forEach(q => { if (q[0] === '35' || byRun.dir0) dsg.append(h('a', { href: '#/sum/phi/' + q[0] + '/' + crit, class: q[1] + (ds === q[0] ? ' on' : '') }, t('ds_' + q[0]))); });
+    main.append(dsg);
     const sg = h('div', { class: 'seg' });
-    ['i100', 'jump', 'onset'].forEach(k => sg.append(h('a', { href: '#/sum/phi/' + k, class: crit === k ? 'on' : '' }, t('c_' + k))));
+    CR.forEach(k => sg.append(h('a', { href: '#/sum/phi/' + ds + '/' + k, class: crit === k ? 'on' : '' }, t('c_' + k))));
     main.append(h('div', { class: 'bar' }, h('span', null, t('crit')), sg));
-    main.append(h('div', { class: 'figs one' }, figcard(figPhi(crit), 'Ic(' + t('c_' + crit) + ') – φ', 'Ic_vs_phi_' + crit + '_35mT')));
+    if (!rows.length) { main.append(h('div', { class: 'empty' }, t('noData'))); return; }
+    const tag = crit + '_' + (ds === 'r' ? '35mT_over_0mT' : ds + 'mT');
+    main.append(h('div', { class: 'figs phi' }, figcard(figPhi(ds, crit, rows), t('capXY'), 'Ic_vs_phi_' + tag), figcard(figPolar(ds, crit, rows), t('capPol'), 'Ic_polar_' + tag)));
+    const ft = ds === '35' ? fit2(rows) : null;
+    if (ft) {
+      main.append(h('h2', null, t('fitH')));
+      main.append(h('p', { class: 'lead' }, t('fitTxt', ft.n, ft.res.toFixed(2), ' µA')));
+      main.append(h('div', { class: 'figs phi' }, figcard(figPhi(ds, crit, rows, ft), t('capXYf'), 'Ic_vs_phi_fit2_' + tag), figcard(figPolar(ds, crit, rows, ft), t('capPolf'), 'Ic_polar_fit2_' + tag)));
+    }
     main.append(h('p', { class: 'lead', style: 'margin-top:12px' }, t('posNote')));
   } else if (kind === 'b3') {
     main.append(h('h1', null, 'I', h('sub', null, 'c'), ' – B', h('small', null, 'No.3')));
@@ -862,7 +966,7 @@ function renderCmp() {
 
 /* ------------------------------------------------------------------ router */
 let curIV = null, lastCfg = null, backTo = null;
-const routeLabel = r => () => r[0] === 'sum' ? t(r[1] === 'phi' ? 'sumPhi' : r[1] === 'b3' ? 'sumB3' : 'sumB7') : r[0] === 'series' ? t('s_' + r[1]) : r[0] === 'cmp' ? t('cmp') : t('home');
+const routeLabel = r => () => r[0] === 'sum' ? t(r[1] === 'phi' ? (r[2] === '0' ? 'sumPhi0' : r[2] === 'r' ? 'sumPhiR' : 'sumPhi') : r[1] === 'b3' ? 'sumB3' : 'sumB7') : r[0] === 'series' ? t('s_' + r[1]) : r[0] === 'cmp' ? t('cmp') : t('home');
 function parse() { return decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/'); }
 function render(keep) {
   const r = parse();
@@ -879,7 +983,7 @@ function render(keep) {
   if (r[0] === 'cfg' && cfgBy[r[1]]) { location.replace(href(firstEntry(r[1]))); return; }
   if (r[0] === 'iv') renderIV(r[1], r[2], r[3], r[4]);
   else if (r[0] === 'series') renderSeries(r[1]);
-  else if (r[0] === 'sum') renderSum(r[1], r[2]);
+  else if (r[0] === 'sum') renderSum(r[1], r[2], r[3]);
   else if (r[0] === 'cmp') renderCmp();
   else { r[0] = ''; renderHome(); }
   renderSide(r);

@@ -6,7 +6,7 @@
        python3 build.py --root /path/to/36
 
 做的事:
-  1. 读 `direction at 35mT/` 和 `Flower/Flower_261220/` 里的全部 I–V
+  1. 读 `方向依存性/35mT/`、`方向依存性/0mT/` 和 `Flower/Flower_261220/` 里的全部 I–V
   2. 一个文件里有多个磁场的，按磁场拆开；正负电流拆开
   3. 每条 I–V 算 Ic（立ち上がり 3σ、1/5/10/100 µV、最初のジャンプ），方法和 Notion 的页面相同
   4. 按「电极配置 / 磁场」分类写到 data/ ，并生成 data.js（网站直接读）
@@ -20,7 +20,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 if '--root' in sys.argv:
     ROOT = sys.argv[sys.argv.index('--root') + 1]
-DIR35 = os.path.join(ROOT, 'direction at 35mT')
+DIR35 = os.path.join(ROOT, '方向依存性', '35mT')
+if not os.path.isdir(DIR35):
+    DIR35 = os.path.join(ROOT, 'direction at 35mT')        # 以前的文件夹名
+DIR0 = os.path.join(ROOT, '方向依存性', '0mT')
+REL35 = '方向依存性/35mT/'
 FL = os.path.join(ROOT, 'Flower', 'Flower_261220')
 OUT = os.path.join(HERE, 'data')
 
@@ -238,7 +242,7 @@ def main():
             dates = mm.group(6).split('_')
             date = '12/' + dates[-1][-2:]
             d = read(f)
-            add_block(d, 0, len(d), no=no, wire=wire, B=35.0, run='dir35', date=date, src='direction at 35mT/%s/%s' % (sub, fn), method='dir', tag='_I' + ('pos' if sg == '+' else 'neg'))
+            add_block(d, 0, len(d), no=no, wire=wire, B=35.0, run='dir35', date=date, src=REL35 + '%s/%s' % (sub, fn), method='dir', tag='_I' + ('pos' if sg == '+' else 'neg'))
     for fn, no, wire, note in (
             ('35mT-No20i+39i-22V+38V-23_261220_261221_261222_261222.csv', 20, (39, 22, 38, 23), None),
             ('35mT-No21i+40i-20V+1V-19_261220_261221_261222_261222.csv', 21, (40, 20, 1, 19), None),
@@ -248,7 +252,20 @@ def main():
              ('文件名写的是 i+30 i−26 V+21 V−11；按配線表当作 I 26→21、V 25−11（I–V 与 No.12–14 重合）。要確認。',
               'ファイル名は「i+30 i−26 V+21 V−11」。I–V が No.12〜14 と重なるので、配線表のとおり（I 26→21、V 25−11）として扱った。要確認。'))):
         d = read(os.path.join(DIR35, fn))
-        add_block(d, 0, len(d), no=no, wire=wire, B=35.0, run='dir35', date='12/22', src='direction at 35mT/' + fn, method='dir', note=note)
+        add_block(d, 0, len(d), no=no, wire=wire, B=35.0, run='dir35', date='12/22', src=REL35 + fn, method='dir', note=note)
+
+    # ---- 3b. 0 mT 方向依存性（一个文件里有正负电流）。以后加的文件会自动读进来
+    for f in sorted(glob.glob(os.path.join(DIR0, '*.csv'))):
+        fn = os.path.basename(f)
+        mm = re.match(r'0mT-No(\d+)(?:-\d+)?i[+_](\d+)i[-_](\d+)V[+_](\d+)V[-_](\d+)_(.*)\.csv', fn)
+        if not mm:
+            print('skipped (file name not understood):', fn)
+            continue
+        no = int(mm.group(1)); wire = tuple(int(mm.group(i)) for i in (2, 3, 4, 5))
+        dd = re.findall(r'26(\d\d)(\d\d)', mm.group(6))
+        date = '%s/%s' % dd[-1] if dd else ''
+        d = read(f)
+        add_block(d, 0, len(d), no=no, wire=wire, B=0.0, run='dir0', date=date, src='方向依存性/0mT/' + fn, method='dir')
     fn = 'No7_i+33_i-14_V+32_V-15_B035mT_IV-0to4.4uA_ABORTED_261222.csv'
     d = read(os.path.join(FL, '3_Ic-vs-direction_35mT_261221-22', fn))
     add_block(d, 0, len(d), no=7, wire=(33, 14, 32, 15), B=35.0, run='abort', date='12/22', src='Flower/Flower_261220/3_Ic-vs-direction_35mT_261221-22/' + fn,
@@ -277,6 +294,7 @@ RUNS = [
     dict(id='step1', zh='20–30 mT，每 1 mT', ja='20〜30 mT、1 mT 刻み', when='12/21 夕方'),
     dict(id='fine', zh='0–30 mT，每 0.25 mT', ja='0〜30 mT、0.25 mT 刻み', when='12/21 夜–12/22 朝'),
     dict(id='dir35', zh='35 mT 方向依存性', ja='35 mT 方向依存性', when='12/21–12/22'),
+    dict(id='dir0', zh='0 mT 方向依存性', ja='0 mT 方向依存性', when='12/23'),
     dict(id='fine7', zh='0–29 mT，每 0.25 mT', ja='0〜29 mT、0.25 mT 刻み', when='12/22 夜–12/23 朝'),
 ]
 
