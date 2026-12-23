@@ -570,7 +570,13 @@ const fitLabel = (ft, ds) => { const d = ds === 'r' ? 3 : 2; return [ds === 'r' 
 const phiTitle = (r, ds) => 'No.' + r.lab + '   φ = ' + r.th + '°   ' + (ds === 'r' ? 'Ic(35 mT) ' + r.v35.toFixed(2) + ' ÷ Ic(0 mT) ' + r.v0.toFixed(2) + ' = ' + r.v.toFixed(3) : 'Ic = ' + r.v.toFixed(2) + ' µA');
 function phiMarker(a, r, px, py) { if (r.g.vfar > 10) marker(a, 'circ', px, py, C.grn, 8.5, true); else if (r.g.opp) marker(a, 'tri', px, py, C.red, 10.5); else marker(a, 'circ', px, py, C.grn, 8.5); }
 function figPhi(ds, crit, rows, ft) {
-  const ax = phiAxis(ds, crit, rows), ymax = ax.max;
+  /* 图例放在没有数据的地方：先看下面，再看上面；都不行就把纵轴加高，在上面留出空位 */
+  const ax = phiAxis(ds, crit, rows); let ymax = ax.max, top = false;
+  const lv = rows.filter(r => r.th < 240).map(r => r.v).concat(ft ? [0, 60, 120, 180, 240].map(ft.f) : []);
+  if (Math.min(...lv) <= 0.37 * ymax) {
+    top = true;
+    if (Math.max(...lv) >= 0.63 * ymax) { const need = Math.max(...lv) / 0.61, st = niceStep(need, 6); ymax = Math.ceil(need / st - 1e-6) * st; ax.ys = [st, minorOf(st)]; }
+  }
   const F = Fig({ W: 1100, H: 660, m: { l: 0.105, r: 0.975, t: 0.845, b: 0.165 }, xr: [0, 360], yr: [0, ymax], xs: [60, 30], ys: ax.ys, xl: LBL.phi, yl: ds === 'r' ? LBL.ratio : LBL.Ic, ylx: 38 });
   if (ft) { let dd = ''; for (let th = 0; th <= 360; th += 2) dd += (th ? 'L' : 'M') + F.X(th).toFixed(1) + ' ' + F.Y(ft.f(th)).toFixed(1); s('path', { d: dd, fill: 'none', stroke: C.blk, 'stroke-width': 2 }, F.g); }
   let lvl = 0, prev = -99;
@@ -583,7 +589,7 @@ function figPhi(ds, crit, rows, ft) {
     const ty = F.y1 - 8 - lvl * 46;
     const tx = s('text', { x: px + 6, y: ty, 'font-size': 18, transform: 'rotate(-90 ' + (px + 6) + ' ' + ty + ')' }, a); tx.textContent = r.lab;
   });
-  const ly = ymax * 0.275, dy = ymax * 0.085, hasFar = rows.some(r => r.g.vfar > 10), hasOpp = rows.some(r => r.g.opp), hasNot = rows.some(r => !r.g.opp && r.g.vfar <= 10);
+  const ly = ymax * (top ? 0.925 : 0.275), dy = ymax * 0.085, hasFar = rows.some(r => r.g.vfar > 10), hasOpp = rows.some(r => r.g.opp), hasNot = rows.some(r => !r.g.opp && r.g.vfar <= 10);
   rich(F.top, F.X(10), F.Y(ly) + 10, critLabOf(crit), 33);
   if (ft) { rich(F.top, F.X(10), F.Y(ly - 1.3 * dy) + 10, fitLabel(ft, ds), 31); return F.svg; }
   let k = 0;
@@ -602,12 +608,20 @@ function figPolar(ds, crit, rows, ft) {
   for (let v = rst; v <= rmax + 1e-9; v += rst) s('circle', { cx, cy, r: v / rmax * R }, grid);
   for (let th = 0; th < 360; th += 30) { const p = P(th, rmax); s('line', { x1: cx, y1: cy, x2: p[0], y2: p[1] }, grid); }
   s('circle', { cx, cy, r: R, fill: 'none', stroke: '#000', 'stroke-width': 2.5 }, svg);
-  for (let v = rst; v <= rmax + 1e-9; v += rst) {
-    if (Math.abs(v - rmax) < 1e-9) continue;
-    const p = P(112, v), tt = v.toFixed(dgt), w = textW(tt, 30);
-    s('rect', { x: p[0] - w / 2 - 4, y: p[1] - 17, width: w + 8, height: 32, fill: '#fff' }, svg);
-    const tx = s('text', { x: p[0], y: p[1] + 10, 'font-size': 30, 'text-anchor': 'middle' }, svg); tx.textContent = tt;
-  }
+  /* 半径的数字放在离数据点最远的方向 */
+  const tks = []; for (let v = rst; v < rmax - 1e-9; v += rst) tks.push(v);
+  let bestA = 105, bestD = -1;
+  [105, 75, 135, 45, 165, 15, 195, 345, 225, 315, 255, 285].forEach(a => {
+    let d = 1e9;
+    tks.forEach(v => { const q = P(a, v); rows.forEach(r => { const p = P(r.th, r.v); d = Math.min(d, Math.hypot(p[0] - q[0], p[1] - q[1])); }); if (ft) for (let th = 0; th < 360; th += 3) { const p = P(th, Math.max(0, ft.f(th))); d = Math.min(d, Math.hypot(p[0] - q[0], p[1] - q[1]) + 6); } });
+    if (d > bestD + 4) { bestD = d; bestA = a; }
+  });
+  const rlab = s('g', null, svg);
+  tks.forEach(v => {
+    const p = P(bestA, v), tt = v.toFixed(dgt), w = textW(tt, 30);
+    s('rect', { x: p[0] - w / 2 - 4, y: p[1] - 17, width: w + 8, height: 32, fill: '#fff' }, rlab);
+    const tx = s('text', { x: p[0], y: p[1] + 10, 'font-size': 30, 'text-anchor': 'middle' }, rlab); tx.textContent = tt;
+  });
   for (let th = 0; th < 360; th += 30) { const a = th * Math.PI / 180, x = cx + (R + 98) * Math.cos(a), y = cy - (R + 98) * Math.sin(a); const tx = s('text', { x, y: y + 12, 'font-size': 34, 'text-anchor': 'middle' }, svg); tx.textContent = th + '°'; }
   const top = s('g', null, svg);
   if (ft) { let dd = ''; for (let th = 0; th <= 360; th += 2) { const p = P(th, Math.max(0, ft.f(th))); dd += (th ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); } s('path', { d: dd + 'Z', fill: 'none', stroke: C.blk, 'stroke-width': 2 }, top); }
