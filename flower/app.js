@@ -21,10 +21,10 @@ const TXT = {
     opp: 'I+ 和 I− 正对（180°）', notopp: 'I+ 和 I− 不正对', vnear: 'V 电极紧邻 I 电极（10°）', vfar: d => 'V 电极离 I 电极 ' + d + '°',
     variant: 'V 电极与方向依存性的 No. 不同',
     posNote: '电极的角度由配線表和电流方向算出，没有和样品照片核对过（可能有旋转或镜像的差别）。',
-    pol_p: '+I', pol_n: MINUS + 'I', pol_b: '± 一起',
+    pol_p: '+I 正电流', pol_n: MINUS + 'I 负电流', pol_b: '± 正负一起', polT: '电流方向', back: '← 返回', toHome: '← 回到总览', zoom: '放大', zoomHint: '滚轮缩放 · 拖动平移 · 双击复原 · Esc 关闭', fR: (a, b) => 'Ic 与磁场（' + a + '–' + b + ' mT）', clickZoom: '点图可以放大。',
     ret: '显示回扫（空心点）', raw: '原始电压（不扣基线）', pin: '＋ 加入对比', pinned: '✓ 已加入对比',
     keys: '切换磁场', keys2: '切换配置',
-    capFull: 'I–V 全体', capLow: '低电压部分', capOn: '立ち上がり 的取法（放大）',
+    capFull: 'I–V 全体', capLow: '低电压部分', capOn: '立ち上がり 的取法（放大）', capTh: v => v + ' µV 的取法（放大）', capJump: '最初的跳变（放大）',
     vals: 'Ic 的数值', onset: '立ち上がり（3σ）', th: v => v + ' µV', jump: '最初的跳变', jumps: '后面的跳变', rtop: '最大电流处的 V / I',
     base: '扣掉的基线', pts: '点数', ptsv: (u, n) => '上行 ' + u + ' 点 / 全部 ' + n + ' 点', temp: '温度', date: '测量日', none: '—',
     notReached: '没达到', mag: '负电流：I 和 V 都乘了 −1 以后的值',
@@ -32,15 +32,15 @@ const TXT = {
     how1: '只用上行（电流从 0 增加）的点。负电流把 I、V 都乘 −1 后用同样的方法。',
     how2d: '基线：用 I < 1.5 µA 的点拟合一条直线，从电压里扣掉。',
     how2f: s => '基线：电压里有一个和电流成正比的偏移（' + s + ' µV/µA，由零磁场的 I–V 求出），加上低电流点的平均偏移，一起扣掉。',
-    how3: (w, k) => '立ち上がり：用前面 ' + w + ' 个点（绿色）拟合直线；之后连续 ' + k + ' 个点都比这条直线高 3σ（最少 0.1 µV）时，取还在直线上的最后一个点。',
+    how3: (w, k) => '立ち上がり：用前面 ' + w + ' 个点（绿色）拟合直线；之后连续 ' + k + ' 个点都比这条直线高 3σ（最少 0.1 µV）时，取还在直线上的最后一个点。没有平的部分时（高磁场，取到的点电压已超过 1 µV）不取。',
     how4: '1 / 10 / 100 µV：扣掉基线后的电压第一次超过该值的位置，在相邻两点之间按直线内插。',
     how5: '最初的跳变：相邻两点的电压差第一次超过 20 µV（并且 ΔV/ΔI > 200 Ω）的地方，取跳变后那一点的电流。图上只有跳变处用线连起来。',
     files: '数据文件', fcsv: '这条 I–V 的 csv', fsrc: '原始文件',
     aborted: '中途中止的测量，数据不完整。',
     phiLead: '35 mT 下各方向的 Ic。0°–180° 是正电流，180°–360° 是负电流（画在 φ + 180° 的位置）。点上面的数字是 No.，带「−」的是负电流。点一下任意一个点，就打开那条 I–V 和 Ic 的取法。',
     crit: '判据', c_i100: '100 µV', c_jump: '最初的跳变', c_onset: '立ち上がり（3σ）',
-    b3Lead: '配置 No.3（I 38→19，V 37−20）。每个磁场用一次测量：0–30 mT 用 0.25 mT 步长的扫场；35、40、50、150–240 mT 用单独的 I–V；45、60–120 mT 用 15 mT 步长的扫场（负电流）。点任意一个点打开那条 I–V。',
-    b7Lead: '配置 No.7（I 33→14，V 32−15），0–29 mT，0.25 mT 步长，正电流。点任意一个点打开那条 I–V。',
+    b3Lead: '配置 No.3（I 38→19，V 37−20）。每个磁场用一次测量：0–30 mT 用 0.25 mT 步长的扫场；35、40、50、150–240 mT 用单独的 I–V；45、60–120 mT 用 15 mT 步长的扫场（负电流）。点任意一个点，打开那条 I–V 和 1 / 10 / 100 µV 各自的取法放大图。',
+    b7Lead: '配置 No.7（I 33→14，V 32−15），0–29 mT，0.25 mT 步长，正电流。点任意一个点，打开那条 I–V 和 1 / 10 / 100 µV 各自的取法放大图。',
     f0240: 'Ic 与磁场（0–240 mT）', f030: 'Ic 与磁场（0–30 mT）', f029: 'Ic 与磁场（0–29 mT）',
     cmpLead: '在任意一条 I–V 的页面点「加入对比」，这里就把它们画在一张图上（上行、扣基线后）。',
     cmpEmpty: '还没有加入任何 I–V。', clear: '清空',
@@ -55,10 +55,10 @@ const TXT = {
     opp: 'I+ と I− が正対（180°）', notopp: 'I+ と I− は正対でない', vnear: 'V 電極は I 電極のとなり（10°）', vfar: d => 'V 電極は I 電極から ' + d + '°',
     variant: 'V 電極が方向依存性の No. と違う',
     posNote: '電極の角度は、配線表と電流方向から計算した。試料の写真とは照合していない（回転や鏡像の違いがありうる）。',
-    pol_p: '+I', pol_n: MINUS + 'I', pol_b: '± 両方',
+    pol_p: '+I 正電流', pol_n: MINUS + 'I 負電流', pol_b: '± 正・負の両方', polT: '電流の向き', back: '← 戻る', toHome: '← 一覧に戻る', zoom: '拡大', zoomHint: 'ホイールで拡大・縮小 · ドラッグで移動 · ダブルクリックで元に戻す · Esc で閉じる', fR: (a, b) => 'Ic と磁場（' + a + '〜' + b + ' mT）', clickZoom: '図を押すと拡大できます。',
     ret: '下りの点も表示（白抜き）', raw: '生の電圧（ベースラインを引かない）', pin: '＋ 比較に追加', pinned: '✓ 比較に追加済み',
     keys: '磁場を切りかえ', keys2: '配線を切りかえ',
-    capFull: 'I–V 全体', capLow: '低電圧の部分', capOn: '立ち上がりの決め方（拡大）',
+    capFull: 'I–V 全体', capLow: '低電圧の部分', capOn: '立ち上がりの決め方（拡大）', capTh: v => v + ' µV の決め方（拡大）', capJump: '最初のジャンプ（拡大）',
     vals: 'Ic の値', onset: '立ち上がり（3σ）', th: v => v + ' µV', jump: '最初のジャンプ', jumps: 'その後のジャンプ', rtop: '最大電流での V / I',
     base: '引いたベースライン', pts: '点数', ptsv: (u, n) => '上り ' + u + ' 点 / 全部 ' + n + ' 点', temp: '温度', date: '測定日', none: '—',
     notReached: '届かない', mag: '負電流：I と V の両方に −1 を掛けた値',
@@ -66,15 +66,15 @@ const TXT = {
     how1: '上り（電流を 0 から上げる）の点だけを使う。負電流は I と V に −1 を掛けて、同じ方法で求める。',
     how2d: 'ベースライン：I < 1.5 µA の点に直線を当てはめて、電圧から引く。',
     how2f: s => 'ベースライン：電圧には電流に比例するずれがある（' + s + ' µV/µA、ゼロ磁場の I–V から求めた）。低電流の点の平均のずれと合わせて引く。',
-    how3: (w, k) => '立ち上がり：手前の ' + w + ' 点（緑）に直線を当てはめる。その後の ' + k + ' 点が続けて直線より 3σ（最低 0.1 µV）以上高くなったとき、直線上にある最後の点の電流をとる。',
+    how3: (w, k) => '立ち上がり：手前の ' + w + ' 点（緑）に直線を当てはめる。その後の ' + k + ' 点が続けて直線より 3σ（最低 0.1 µV）以上高くなったとき、直線上にある最後の点の電流をとる。平らな部分がないとき（高い磁場。とった点の電圧がすでに 1 µV を超える）はとらない。',
     how4: '1 / 10 / 100 µV：ベースラインを引いた電圧がその値を初めて超える位置。となりの 2 点のあいだを直線で内挿する。',
     how5: '最初のジャンプ：となりの点との電圧差が初めて 20 µV を超える（かつ ΔV/ΔI > 200 Ω）ところ。ジャンプした後の点の電流をとる。図ではジャンプのところだけ線でつないだ。',
     files: 'データファイル', fcsv: 'この I–V の csv', fsrc: '元のファイル',
     aborted: '途中で止めた測定で、データは不完全。',
     phiLead: '35 mT での各方向の Ic。0°〜180° は正電流、180°〜360° は負電流（φ + 180° の位置に置いた）。点の上の数字は No.、「−」は負電流。点を押すと、その I–V と Ic の決め方が開きます。',
     crit: '基準', c_i100: '100 µV', c_jump: '最初のジャンプ', c_onset: '立ち上がり（3σ）',
-    b3Lead: '配線 No.3（I 38→19、V 37−20）。磁場ごとに 1 つの測定を使った：0〜30 mT は 0.25 mT 刻み、35・40・50・150〜240 mT は個別の I–V、45・60〜120 mT は 15 mT 刻み（負電流）。点を押すとその I–V が開きます。',
-    b7Lead: '配線 No.7（I 33→14、V 32−15）、0〜29 mT、0.25 mT 刻み、正電流。点を押すとその I–V が開きます。',
+    b3Lead: '配線 No.3（I 38→19、V 37−20）。磁場ごとに 1 つの測定を使った：0〜30 mT は 0.25 mT 刻み、35・40・50・150〜240 mT は個別の I–V、45・60〜120 mT は 15 mT 刻み（負電流）。点を押すと、その I–V と 1 / 10 / 100 µV の決め方の拡大図が開きます。',
+    b7Lead: '配線 No.7（I 33→14、V 32−15）、0〜29 mT、0.25 mT 刻み、正電流。点を押すと、その I–V と 1 / 10 / 100 µV の決め方の拡大図が開きます。',
     f0240: 'Ic と磁場（0〜240 mT）', f030: 'Ic と磁場（0〜30 mT）', f029: 'Ic と磁場（0〜29 mT）',
     cmpLead: 'I–V のページで「比較に追加」を押すと、ここで 1 枚の図に重ねて描きます（上り、ベースラインを引いた後）。',
     cmpEmpty: 'まだ I–V が追加されていません。', clear: '全部消す',
@@ -87,7 +87,7 @@ const t = (k, ...a) => { const v = TXT[lang][k]; return typeof v === 'function' 
 
 const SERIES = [
   { id: 'zero', runs: ['cfg0'] }, { id: 'b3', runs: ['step15', 'single', 'step1', 'fine'] },
-  { id: 'dir', runs: ['dir35'] }, { id: 'b7', runs: ['fine7'] }, { id: 'abort', runs: ['abort'] }];
+  { id: 'dir', runs: ['dir35'] }, { id: 'b7', runs: ['fine7'] }];
 
 /* ------------------------------------------------------------------ data index */
 const cfgBy = {}; D.cfgs.forEach(c => { cfgBy[c.id] = c; });
@@ -408,6 +408,51 @@ function drawIV(kind, brs, both, mark) {
   return F.svg;
 }
 
+/* ------------------------------------------------------------------ 判据的放大图 */
+function drawClose(c, what) {
+  /* what: 1 | 10 | 100（阈值）或 'jump'。画出交点前后的点、内插的直线和取到的电流。 */
+  const b = branchData(c), an = b.an, I = b.I, Vd = b.Vd, nu = b.nu, neg = c.pol < 0;
+  let j, Ic, col, L = null;
+  if (what === 'jump') { j = an.jumps[0][2] + 1; Ic = I[j]; col = C.org; }
+  else {
+    Ic = an['i' + what]; col = what === 1 ? C.blu : what === 10 ? C.blk : C.red;
+    for (j = 1; j < nu; j++) if (c.V[j] - an.off - an.slope * I[j] > what) break;
+    L = x => what + b.base(x);
+  }
+  const dI = Math.abs(I[j] - I[j - 1]), half = Math.max(0.42, 3.2 * dI);
+  const xa = Math.max(0, Math.floor((Ic - half) * 10 + 1e-6) / 10), xb = Math.ceil((Ic + half) * 10 - 1e-6) / 10;
+  const y1 = Vd[j - 1], y2 = Vd[j];
+  let ylo, yhi;
+  if (what === 'jump') { ylo = y1 - 0.18 * (y2 - y1); yhi = y2 + 0.18 * (y2 - y1); }
+  else { ylo = Math.min(y1, L(Ic) - 0.7 * what); yhi = Math.max(y2, L(Ic) + 0.8 * what); const p = 0.08 * (yhi - ylo); ylo -= p; yhi += p; }
+  const st = niceStep(yhi - ylo, 5), ya = Math.floor(ylo / st + 1e-6) * st, yb = Math.ceil(yhi / st - 1e-6) * st;
+  const xst = niceStep(xb - xa, 5);
+  const F = Fig({ xr: [xa, xb], yr: [ya, yb], xs: [xst, minorOf(xst)], ys: [st, minorOf(st)], xl: neg ? LBL.mI : LBL.I, yl: neg ? LBL.mV : LBL.V });
+  an.jumps.forEach(q => { const k = q[2]; if (F.inX(I[k]) || F.inX(I[k + 1])) seg(F, I[k], Vd[k], I[k + 1], Vd[k + 1]); });
+  if (opts.ret && I.length > nu) dots(F, I.slice(nu), Vd.slice(nu), { open: true, color: C.gry, r: 4.2 });
+  const idx = [...Array(nu).keys()].filter(i => i !== j && i !== j - 1);
+  dots(F, idx.map(i => I[i]), idx.map(i => Vd[i]), { r: 4.2 });
+  /* 交点前后的两个点和它们之间的直线 */
+  s('line', { x1: F.X(I[j - 1]), y1: F.Y(y1), x2: F.X(I[j]), y2: F.Y(y2), stroke: col, 'stroke-width': 2.4 }, F.g);
+  dots(F, [I[j - 1], I[j]], [y1, y2], { r: 5.4, color: col });
+  const vline = (x, y) => { s('line', { x1: F.X(x), y1: F.Y(y), x2: F.X(x), y2: F.y0, stroke: col, 'stroke-width': 1.8, 'stroke-dasharray': '4 5' }, F.g); const n = Math.ceil((F.y0 - F.Y(y)) / 14); for (let i = 1; i < n; i++) F.pts.push([F.X(x), F.Y(y) + (F.y0 - F.Y(y)) * i / n]); };
+  if (what === 'jump') {
+    const p = ring(F, I[j], y2, col, 11);
+    vline(I[j], y2);
+    if (p) put(F, 'jump ' + I[j].toFixed(2) + ' µA', 30, col, around(p[0], p[1], 1));
+    const mx = F.X((I[j - 1] + I[j]) / 2), my = F.Y((y1 + y2) / 2);
+    put(F, 'ΔV = ' + an.jumps[0][1].toFixed(0) + ' µV', 28, C.blk, [{ x: mx - 16, y: my + 8, a: 'end' }, { x: mx + 16, y: my + 8, a: 'start' }, { x: mx - 16, y: my - 40, a: 'end' }, { x: mx + 16, y: my + 50, a: 'start' }]);
+  } else {
+    const lab = hline(F, L, '#777', what + ' µV', 28);
+    const py = F.Y(L(Ic)); F.soft.push([F.x0, py - 3, F.x1, py + 3]);
+    const p = ring(F, Ic, L(Ic), col, 11);
+    vline(Ic, L(Ic));
+    if (p) put(F, Ic.toFixed(2) + ' µA', 30, col, around(p[0], p[1], 1));
+    lab();
+  }
+  return F.svg;
+}
+
 /* ------------------------------------------------------------------ 对比图 */
 function drawCmp(kind, list) {
   const bd = list.map(branchData);
@@ -500,12 +545,22 @@ function figPhi(crit) {
   if (hasFar) { marker(F.top, 'circ', F.X(118), F.Y(ly - 2 * dy), C.grn, 8.5, true); rich(F.top, F.X(126), F.Y(ly - 2 * dy) + 10, ['No.8: ', { t: 'V', i: 1 }, ' 30° from ', { t: 'I', i: 1 }], 30); }
   return F.svg;
 }
-function figB(rows, xr, xs, title) {
-  const F = Fig({ H: 500, m: { l: 0.135, r: 0.96, t: 0.955, b: 0.2 }, xr, yr: [0, 14], xs, ys: [2, 1], xl: LBL.B, yl: LBL.Ic, ylx: 36 });
+function figB(rows, xr, xs, fit) {
+  rows = rows.filter(r => r.c.B >= xr[0] - 1e-9 && r.c.B <= xr[1] + 1e-9);
+  let yr = [0, 14], ys = [2, 1];
+  if (fit) {   /* 分段图：纵轴按数据的范围取 */
+    let lo = 1e9, hi = -1e9;
+    rows.forEach(r => ['i1', 'i10', 'i100'].forEach(k => { const v = r.c.an[k]; if (v !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }));
+    const wide = hi - lo > 7;
+    const q = wide ? 2 : 1;
+    yr = [Math.max(0, Math.floor((lo - 0.25) / q) * q), Math.ceil((hi + 0.25) / q) * q]; ys = wide ? [2, 1] : [1, 0.5];
+  }
+  const F = Fig({ H: 500, m: { l: 0.135, r: 0.96, t: 0.955, b: 0.2 }, xr, yr, xs, ys, xl: LBL.B, yl: LBL.Ic, ylx: 36 });
   const defs = [['i100', C.red, 'circ', '100 µV', 5.6], ['i10', C.blk, 'sq', '10 µV', 5.6], ['i1', C.blu, 'tri', '1 µV', 6.2]];
-  const dense = rows.length > 60;
+  const dense = rows.length > 30;
   defs.forEach(d => rows.forEach(r => {
     const v = r.c.an[d[0]]; if (v === null) return;
+    if (!F.inY(v)) return;
     const px = F.X(r.c.B), py = F.Y(v);
     const a = link(F, hrefCurve(r.c), 'B = ' + fmtB(r.c.B) + ' mT   Ic(' + d[3] + ') = ' + v.toFixed(2) + ' µA');
     s('circle', { cx: px, cy: py, r: dense ? 5 : 11, fill: 'transparent' }, a);
@@ -548,9 +603,39 @@ function download(svg, name, png) {
   };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);
 }
+let closeZoom = null;
+function zoomView(svg, cap) {
+  if (closeZoom) closeZoom();
+  const W = +svg.getAttribute('width'), H = +svg.getAttribute('height');
+  const cl = svg.cloneNode(true);
+  cl.removeAttribute('width'); cl.removeAttribute('height'); cl.removeAttribute('class');
+  const stage = h('div', { class: 'lbstage' }, cl);
+  const w = Math.min(window.innerWidth * 0.95, (window.innerHeight - 96) * W / H);
+  stage.style.width = w + 'px'; stage.style.height = (w * H / W) + 'px';
+  let k = 1, tx = 0, ty = 0;
+  const apply = () => { if (k <= 1.001) { k = 1; tx = ty = 0; } const mx = w * (k - 1), my = w * H / W * (k - 1); tx = Math.min(0, Math.max(-mx, tx)); ty = Math.min(0, Math.max(-my, ty)); cl.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + k + ')'; stage.classList.toggle('zoomed', k > 1); };
+  const zoomAt = (f, cx, cy) => { const k2 = Math.min(12, Math.max(1, k * f)); f = k2 / k; tx = cx - (cx - tx) * f; ty = cy - (cy - ty) * f; k = k2; apply(); };
+  const mid = f => zoomAt(f, w / 2, w * H / W / 2);
+  const bar = h('div', { class: 'lbbar' }, h('b', null, cap), h('span', null, t('zoomHint')),
+    h('button', { onclick: () => mid(1.5) }, '＋'), h('button', { onclick: () => mid(1 / 1.5) }, '－'), h('button', { onclick: () => { k = 1; apply(); } }, '1:1'), h('button', { class: 'x', onclick: () => closeZoom() }, '✕'));
+  const ov = h('div', { class: 'lb' }, bar, stage);
+  stage.addEventListener('wheel', ev => { ev.preventDefault(); const r = stage.getBoundingClientRect(); zoomAt(Math.exp(-ev.deltaY * 0.0018), ev.clientX - r.left, ev.clientY - r.top); }, { passive: false });
+  let drag = null, moved = false;
+  stage.addEventListener('pointerdown', ev => { drag = [ev.clientX, ev.clientY]; moved = false; });
+  window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
+  function onMove(ev) { if (!drag) return; const dx = ev.clientX - drag[0], dy = ev.clientY - drag[1]; if (Math.abs(dx) + Math.abs(dy) > 3) moved = true; tx += dx; ty += dy; drag = [ev.clientX, ev.clientY]; apply(); }
+  function onUp() { drag = null; }
+  stage.addEventListener('click', ev => { if (moved) { ev.preventDefault(); ev.stopPropagation(); } }, true);
+  stage.addEventListener('dblclick', ev => { const r = stage.getBoundingClientRect(); if (k > 1) { k = 1; apply(); } else zoomAt(2.5, ev.clientX - r.left, ev.clientY - r.top); });
+  ov.addEventListener('click', ev => { if (ev.target === ov) closeZoom(); });
+  closeZoom = () => { ov.remove(); window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); closeZoom = null; };
+  document.body.append(ov);
+}
 function figcard(svg, cap, name) {
+  svg.style.cursor = 'zoom-in';
+  svg.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('a')) return; zoomView(svg, cap); });
   return h('div', { class: 'figcard' }, svg,
-    h('div', { class: 'cap' }, h('b', null, cap), h('a', { onclick: () => download(svg, name, true) }, 'PNG'), h('a', { onclick: () => download(svg, name, false) }, 'SVG')));
+    h('div', { class: 'cap' }, h('b', null, cap), h('a', { onclick: () => zoomView(svg, cap) }, '⤢ ' + t('zoom')), h('a', { onclick: () => download(svg, name, true) }, 'PNG'), h('a', { onclick: () => download(svg, name, false) }, 'SVG')));
 }
 
 /* ------------------------------------------------------------------ pages */
@@ -658,6 +743,11 @@ function renderIV(cfgId, runId, Bs, pol) {
   const cur = { e, pol };
   const curves = pol === 'b' ? [e.p, e.n] : [e[pol]];
   curIV = { g, e, pol };
+  /* 返回 */
+  const nav = h('div', { class: 'backbar' });
+  if (backTo && backTo.hash !== '#/') nav.append(h('a', { class: 'bbtn main', href: backTo.hash }, t('back') + ' ' + backTo.label()));
+  nav.append(h('a', { class: 'bbtn' + (backTo && backTo.hash !== '#/' ? '' : ' main'), href: '#/' }, t('toHome')));
+  main.append(nav);
   /* 头部 */
   main.append(h('h1', null, cfgName(g), h('small', null, 'φ = ' + g.phi + '°')));
   main.append(h('div', { class: 'cfghead' }, wiring(g),
@@ -678,9 +768,9 @@ function renderIV(cfgId, runId, Bs, pol) {
   const r = runBy[e.run];
   const bar = h('div', { class: 'bar' }, h('div', { class: 'title' }, 'B = ' + fmtB(e.B) + ' mT', h('small', null, r[lang] + (r.when ? ' · ' + r.when : '') + ' · T ≈ ' + curves[0].T.toFixed(0) + ' mK')));
   if (e.p && e.n) {
-    const sg = h('div', { class: 'seg' });
-    ['p', 'n', 'b'].forEach(k => sg.append(h('a', { href: href(e, k), class: pol === k ? 'on' : '' }, t('pol_' + k))));
-    bar.append(sg);
+    const sg = h('div', { class: 'pol' }, h('span', { class: 'polt' }, t('polT')));
+    ['p', 'n', 'b'].forEach(k => sg.append(h('a', { href: href(e, k), class: 'p' + k + (pol === k ? ' on' : '') }, t('pol_' + k))));
+    main.append(sg);
   }
   const ck = (key, label) => { const i = h('input', { type: 'checkbox' }); i.checked = opts[key]; i.addEventListener('change', () => { opts[key] = i.checked; render(true); }); return h('label', { class: 'ck' }, i, label); };
   if (curves.some(c => c.n > c.nu)) bar.append(ck('ret', t('ret')));
@@ -693,11 +783,14 @@ function renderIV(cfgId, runId, Bs, pol) {
   /* 图 */
   const both = pol === 'b';
   const name = cfgName(g).replace('.', '') + '_B' + fmtB(e.B) + 'mT_' + e.run + (both ? '' : pol === 'p' ? '_Ipos' : '_Ineg');
-  const hasOn = !both && curves[0].an.onset;
-  const figs = h('div', { class: 'figs' + (hasOn ? '' : ' two') });
-  figs.append(figcard(drawIV('full', curves, both, true), t('capFull'), 'IV_' + name));
-  figs.append(figcard(drawIV('low', curves, both, true), t('capLow'), 'IV_low_' + name));
-  if (hasOn) figs.append(figcard(drawIV('onset', curves, false, true), t('capOn'), 'IV_onset_' + name));
+  const cards = [figcard(drawIV('full', curves, both, true), t('capFull'), 'IV_' + name), figcard(drawIV('low', curves, both, true), t('capLow'), 'IV_low_' + name)];
+  if (!both) {
+    const c0 = curves[0];
+    if (c0.an.onset) cards.push(figcard(drawIV('onset', curves, false, true), t('capOn'), 'IV_onset_' + name));
+    [1, 10, 100].forEach(v => { if (c0.an['i' + v] !== null) cards.push(figcard(drawClose(c0, v), t('capTh', v), 'IV_' + v + 'uV_' + name)); });
+    if (c0.an.jumps.length) cards.push(figcard(drawClose(c0, 'jump'), t('capJump'), 'IV_jump_' + name));
+  }
+  const figs = h('div', { class: 'figs' + (cards.length < 3 ? ' two' : '') }, cards);
   main.append(figs);
   /* 数值 + 说明 */
   const how = h('div', { class: 'how' }, h('h3', null, t('how')));
@@ -731,13 +824,23 @@ function renderSum(kind, arg) {
     main.append(h('h1', null, 'I', h('sub', null, 'c'), ' – B', h('small', null, 'No.3')));
     main.append(h('p', { class: 'lead' }, t('b3Lead')));
     const rows = rowsB3();
+    main.append(h('p', { class: 'lead' }, t('clickZoom')));
     main.append(h('div', { class: 'figs two' },
-      figcard(figB(rows, [0, 250], [50, 10]), t('f0240'), 'Ic_vs_B_No3_0-240mT'),
-      figcard(figB(rows.filter(r => r.c.B <= 30), [0, 30], [5, 1]), t('f030'), 'Ic_vs_B_No3_0-30mT')));
+      figcard(figB(rows, [0, 10], [2, 0.5], true), t('fR', 0, 10), 'Ic_vs_B_No3_0-10mT'),
+      figcard(figB(rows, [10, 20], [2, 0.5], true), t('fR', 10, 20), 'Ic_vs_B_No3_10-20mT'),
+      figcard(figB(rows, [20, 30], [2, 0.5], true), t('fR', 20, 30), 'Ic_vs_B_No3_20-30mT'),
+      figcard(figB(rows, [0, 30], [5, 1]), t('f030'), 'Ic_vs_B_No3_0-30mT'),
+      figcard(figB(rows, [0, 250], [50, 10]), t('f0240'), 'Ic_vs_B_No3_0-240mT')));
   } else {
     main.append(h('h1', null, 'I', h('sub', null, 'c'), ' – B', h('small', null, 'No.7')));
     main.append(h('p', { class: 'lead' }, t('b7Lead')));
-    main.append(h('div', { class: 'figs two' }, figcard(figB(rowsB7(), [0, 30], [5, 1]), t('f029'), 'Ic_vs_B_No7_0-29mT')));
+    const rows = rowsB7();
+    main.append(h('p', { class: 'lead' }, t('clickZoom')));
+    main.append(h('div', { class: 'figs two' },
+      figcard(figB(rows, [0, 10], [2, 0.5], true), t('fR', 0, 10), 'Ic_vs_B_No7_0-10mT'),
+      figcard(figB(rows, [10, 20], [2, 0.5], true), t('fR', 10, 20), 'Ic_vs_B_No7_10-20mT'),
+      figcard(figB(rows, [20, 30], [2, 0.5], true), t('fR', 20, 29), 'Ic_vs_B_No7_20-29mT'),
+      figcard(figB(rows, [0, 30], [5, 1]), t('f029'), 'Ic_vs_B_No7_0-29mT')));
   }
 }
 function renderCmp() {
@@ -758,12 +861,15 @@ function renderCmp() {
 }
 
 /* ------------------------------------------------------------------ router */
-let curIV = null, lastCfg = null;
+let curIV = null, lastCfg = null, backTo = null;
+const routeLabel = r => () => r[0] === 'sum' ? t(r[1] === 'phi' ? 'sumPhi' : r[1] === 'b3' ? 'sumB3' : 'sumB7') : r[0] === 'series' ? t('s_' + r[1]) : r[0] === 'cmp' ? t('cmp') : t('home');
 function parse() { return decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/'); }
 function render(keep) {
   const r = parse();
   const y = window.scrollY;
   curIV = null;
+  if (closeZoom) closeZoom();
+  if (r[0] !== 'iv' && r[0] !== 'cfg') backTo = { hash: (r[0] === 'sum' || r[0] === 'series' || r[0] === 'cmp') ? location.hash : '#/', label: routeLabel(r.slice()) };
   main.innerHTML = '';
   document.documentElement.lang = lang;
   document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
@@ -786,6 +892,8 @@ window.addEventListener('hashchange', () => render(false));
 document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; try { localStorage.setItem('flower_lang', lang); } catch (e) {} render(true); }));
 document.getElementById('menuBtn').addEventListener('click', () => document.body.classList.toggle('menu'));
 window.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape' && closeZoom) { closeZoom(); return; }
+  if (closeZoom) return;
   if (!curIV || ev.metaKey || ev.ctrlKey || ev.altKey || /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) return;
   const { g, e, pol } = curIV;
   const keepPol = x => (pol === 'b' ? (x.p && x.n ? 'b' : null) : x[pol] ? pol : null);

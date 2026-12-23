@@ -89,6 +89,8 @@ def analyse(I, V, method, B=0.0, s0=0.0):
     for v in (1, 5, 10, 100):
         r['i%d' % v] = cross(I, Vc, v)
     on = onset3s(I, Vc) if len(I) > NWIN + NKEEP else None
+    if on and Vc[on['j'] - 1] > 1.0:
+        on = None      # 没有平的部分（高磁场）：拟合直线跟着曲线走，立ち上がり 没有意义，不取
     r['onset'] = on
     dv, st = np.diff(Vc), np.diff(I)
     big = np.where((dv > 20) & (dv / np.maximum(st, 1e-9) > 200))[0] if len(I) > 1 else []
@@ -137,6 +139,8 @@ def cfg_key(no, ip, im, vp, vm):
 
 
 def add_block(d, a, b, *, no, wire, B, run, date, src, method, s0=0.0, tag='', aborted=False, note=None):
+    if aborted:          # 中途中止的测量不放进网站和分类数据（原始文件不动）
+        return []
     ip, im, vp, vm = wire
     ck = cfg_key(no, ip, im, vp, vm)
     blk = d.iloc[a:b]
@@ -274,7 +278,6 @@ RUNS = [
     dict(id='fine', zh='0–30 mT，每 0.25 mT', ja='0〜30 mT、0.25 mT 刻み', when='12/21 夜–12/22 朝'),
     dict(id='dir35', zh='35 mT 方向依存性', ja='35 mT 方向依存性', when='12/21–12/22'),
     dict(id='fine7', zh='0–29 mT，每 0.25 mT', ja='0〜29 mT、0.25 mT 刻み', when='12/22 夜–12/23 朝'),
-    dict(id='abort', zh='中途中止的测量', ja='途中で止めた測定', when=''),
 ]
 
 
@@ -300,8 +303,15 @@ def finish(s3, s7):
     cfg_list = sorted(cfgs.values(), key=lambda c: (c['no'], c['vp']))
 
     # ---- 分类 csv
-    if os.path.isdir(OUT):
-        shutil.rmtree(OUT)
+    keep = {os.path.normpath(os.path.join(OUT, rel)) for rel in CSVJOBS} | {os.path.normpath(os.path.join(OUT, 'index_all_IV.csv'))}
+    for dp, _, fs in os.walk(OUT):        # 不再需要的旧 csv 删掉
+        for fn in fs:
+            p = os.path.normpath(os.path.join(dp, fn))
+            if p not in keep and fn.endswith('.csv'):
+                try:
+                    os.remove(p)
+                except OSError as e:
+                    print('could not delete', p, e)
     for rel, blk in CSVJOBS.items():
         p = os.path.join(OUT, rel)
         os.makedirs(os.path.dirname(p), exist_ok=True)
