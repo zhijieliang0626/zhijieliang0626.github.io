@@ -15,7 +15,7 @@ const TXT = {
   zh: {
     home: '总览', sums: '汇总图', sumPhi: 'Ic – 电流方向 φ（35 mT）', sumPhi0: 'Ic – 电流方向 φ（0 mT）', sumPhiR: 'Ic – 电流方向 φ（35 mT ÷ 0 mT）', sumPhiB: 'Ic – 电流方向 φ（0 mT 和 35 mT）', ds_b: '0 mT 和 35 mT', zeroY: '纵轴从 0 开始', phiBLead: nos => '0 mT（蓝）和 35 mT（红）画在同一张图上。35 mT 是全部 23 个方向，0 mT 是目前测过的 ' + nos.length + ' 个方向（No.' + nos.join('、') + '）。形状的意思和其他图相同。点一下打开对应的 I–V。', s_dir0: '方向依存性 0 mT',
     ds_35: '35 mT', ds_0: '0 mT', ds_r: '35 mT ÷ 0 mT', dsT: '数据', capXY: 'Ic 与电流方向', capPol: '极坐标', capXYf: 'Ic 与电流方向 + 二重对称拟合', capPolf: '极坐标 + 二重对称拟合', fitH: '二重对称拟合',
-    fitTxt: (n, res, u) => '用 a + b cos 2(φ − φ₀) 对 ' + n + ' 个点做最小二乘拟合（不含 No.8，它的 V 电极位置不同）。点和拟合曲线的差平均 ' + res + u + '。',
+    fitTxt: (pre, n, res, u, no8, eq) => pre + '用 a + b cos 2(φ − φ₀) 对 ' + n + ' 个点做最小二乘拟合' + (no8 ? '（不含 No.8，它的 V 电极位置不同）' : '') + '：' + eq + '。点和拟合曲线的差平均 ' + res + u + '，振幅是平均值的 ' + '%AMP%' + '。',
     phi0Lead: nos => '0 mT 下各方向的 Ic。目前测了 ' + nos.length + ' 个方向（No.' + nos.join('、') + '），每个方向正负电流各一条。画法和 35 mT 的图相同。',
     phiRLead: nos => '同一个配置、同一个电流方向的 Ic(35 mT) ÷ Ic(0 mT)。用来消掉电极之间的差别。只有 0 mT 也测过的方向（No.' + nos.join('、') + '）有这个值。点一下打开 35 mT 的 I–V。',
     noData: '这个判据下没有可以画的点。', sumB3: 'Ic – 磁场（No.3）', sumB7: 'Ic – 磁场（No.7）',
@@ -55,7 +55,7 @@ const TXT = {
   ja: {
     home: '一覧', sums: 'まとめの図', sumPhi: 'Ic – 電流方向 φ（35 mT）', sumPhi0: 'Ic – 電流方向 φ（0 mT）', sumPhiR: 'Ic – 電流方向 φ（35 mT ÷ 0 mT）', sumPhiB: 'Ic – 電流方向 φ（0 mT と 35 mT）', ds_b: '0 mT と 35 mT', zeroY: '縦軸を 0 から', phiBLead: nos => '0 mT（青）と 35 mT（赤）を同じ図に描いた。35 mT は 23 方向すべて、0 mT はいま測ってある ' + nos.length + ' 方向（No.' + nos.join('・') + '）。記号の形の意味はほかの図と同じ。点を押すとその I–V が開きます。', s_dir0: '方向依存性 0 mT',
     ds_35: '35 mT', ds_0: '0 mT', ds_r: '35 mT ÷ 0 mT', dsT: 'データ', capXY: 'Ic と電流方向', capPol: '極座標', capXYf: 'Ic と電流方向 + 2 回対称フィット', capPolf: '極座標 + 2 回対称フィット', fitH: '2 回対称フィット',
-    fitTxt: (n, res, u) => 'a + b cos 2(φ − φ₀) を ' + n + ' 点に最小二乗で当てはめた（No.8 は V 電極の位置が違うので除いた）。点とフィットのずれは平均 ' + res + u + '。',
+    fitTxt: (pre, n, res, u, no8, eq) => pre + 'a + b cos 2(φ − φ₀) を ' + n + ' 点に最小二乗で当てはめた' + (no8 ? '（No.8 は V 電極の位置が違うので除いた）' : '') + '：' + eq + '。点とフィットのずれは平均 ' + res + u + '、振幅は平均値の ' + '%AMP%' + '。',
     phi0Lead: nos => '0 mT での各方向の Ic。いま測ってあるのは ' + nos.length + ' 方向（No.' + nos.join('・') + '）で、方向ごとに正・負の電流が 1 本ずつ。図の描き方は 35 mT と同じ。',
     phiRLead: nos => '同じ配線・同じ電流の向きでの Ic(35 mT) ÷ Ic(0 mT)。電極ごとの差を消すため。0 mT も測った方向（No.' + nos.join('・') + '）だけ値がある。点を押すと 35 mT の I–V が開きます。',
     noData: 'この基準では描ける点がありません。', sumB3: 'Ic – 磁場（No.3）', sumB7: 'Ic – 磁場（No.7）',
@@ -603,19 +603,25 @@ function fit2(rows) {
   return { a: sol[0], b: amp, phi0: ph, f, n: P.length, res };
 }
 const critLabOf = crit => crit === 'i100' ? [{ t: 'V', i: 1 }, ' = 100 µV'] : crit === 'jump' ? 'first jump' : crit === 'i01' ? ['onset fit + 0.1 µV'] : 'onset (3σ)';
-const fitLabel = (ft, ds) => { const d = ds === 'r' ? 3 : 2; return [ds === 'r' ? 'ratio' : { t: 'I', i: 1 }, ds === 'r' ? '' : { t: 'c', sub: 1 }, ' = ' + ft.a.toFixed(d) + ' + ' + ft.b.toFixed(d) + ' cos 2(', { t: 'φ', i: 1 }, ' ' + MINUS + ' ' + ft.phi0.toFixed(0) + '°)']; };
+const fitLabel = (ft, ds, pre) => { const d = ds === 'r' ? 3 : 2; return (pre ? [pre + ':  '] : []).concat([ds === 'r' ? 'ratio' : { t: 'I', i: 1 }, ds === 'r' ? '' : { t: 'c', sub: 1 }, ' = ' + ft.a.toFixed(d) + ' + ' + ft.b.toFixed(d) + ' cos 2(', { t: 'φ', i: 1 }, ' ' + MINUS + ' ' + ft.phi0.toFixed(0) + '°)']); };
+const fitText = (ft, ds) => { const d = ds === 'r' ? 3 : 2; return (ds === 'r' ? 'ratio' : 'Ic') + ' = ' + ft.a.toFixed(d) + ' + ' + ft.b.toFixed(d) + ' cos 2(φ ' + MINUS + ' ' + ft.phi0.toFixed(0) + '°)'; };
+/* 要画的拟合：单个数据一条（黑），0 mT 和 35 mT 一起时每个磁场一条（各自的颜色） */
+function fitsFor(ds, rows) {
+  if (ds !== 'b') { const f = fit2(rows); return f ? [{ ft: f, col: C.blk, pre: '', no8: rows.some(r => r.g.vfar > 10) }] : []; }
+  return [35, 0].map(B => { const rr = rows.filter(r => r.fld === B), f = fit2(rr); return f ? { ft: f, col: FLD[B], pre: B + ' mT', no8: rr.some(r => r.g.vfar > 10) } : null; }).filter(Boolean);
+}
 const phiTitle = (r, ds) => 'No.' + r.lab + '   φ = ' + r.th + '°   ' + (r.fld !== undefined ? 'B = ' + r.fld + ' mT   ' : '') + (ds === 'r' ? 'Ic(35 mT) ' + r.v35.toFixed(2) + ' ÷ Ic(0 mT) ' + r.v0.toFixed(2) + ' = ' + r.v.toFixed(3) : 'Ic = ' + r.v.toFixed(2) + ' µA');
 const FLD = { 35: C.red, 0: C.blu };
 function phiMarker(a, r, px, py) { const f = r.fld !== undefined ? FLD[r.fld] : null; if (r.g.vfar > 10) marker(a, 'circ', px, py, f || C.grn, 8.5, true); else if (r.g.opp) marker(a, 'tri', px, py, f || C.red, 10.5); else marker(a, 'circ', px, py, f || C.grn, 8.5); }
 /* 点上面的 No.：同一个位置只写一次 */
 function phiLabels(rows) { const seen = {}, out = []; let lvl = 0, prev = -99; rows.forEach(r => { if (seen[r.lab]) return; seen[r.lab] = 1; lvl = (r.th - prev < 9) ? 1 - lvl : 0; prev = r.th; out.push({ r, lvl }); }); return out; }
-function figPhi(ds, crit, rows, ft) {
+function figPhi(ds, crit, rows, fts) {
   /* 图例排在框内最上面的一两行；纵轴按数据的范围取（不从 0 开始），数据留在图例下面 */
   const both = ds === 'b', cT = both ? C.blk : C.red, cC = both ? C.blk : C.grn, fs = 29;
   const hasFar = rows.some(r => r.g.vfar > 10), hasOpp = rows.some(r => r.g.opp), hasNot = rows.some(r => !r.g.opp && r.g.vfar <= 10);
   const items = [{ segs: critLabOf(crit), fs: 32 }];
-  if (ft) items.push({ segs: fitLabel(ft, ds), fs: 31 });
-  else {
+  if (fts) fts.forEach(q => items.push({ segs: fitLabel(q.ft, ds, q.pre), fs: 30, fill: q.col }));
+  if (!fts) {
     if (both) [[35, '35 mT'], [0, '0 mT']].forEach(q => items.push({ mk: ['circ', FLD[q[0]], 8.5, false], segs: q[1], fill: FLD[q[0]] }));
     if (hasOpp) items.push({ mk: ['tri', cT, 10.5, false], segs: [{ t: 'I', i: 1 }, '+ , ', { t: 'I', i: 1 }, MINUS + ' opposite'] });
     if (hasNot) items.push({ mk: ['circ', cC, 8.5, false], segs: 'not exactly opposite' });
@@ -624,14 +630,14 @@ function figPhi(ds, crit, rows, ft) {
   const PW = 900, GAP = 38; let x = 0, row = 0;
   items.forEach(it => { it.w = (it.mk ? 30 : 0) + textW(it.segs, it.fs || fs); if (x > 0 && x + it.w > PW) { row++; x = 0; } it.row = row; it.x = x; x += it.w + GAP; });
   const nrow = row + 1, PH = 660 * (0.845 - 0.165), band = (50 + (nrow - 1) * 44 + 14) / PH;
-  const vals = rows.map(r => r.v).concat(ft ? [...Array(37).keys()].map(i => ft.f(i * 10)) : []);
+  const vals = rows.map(r => r.v).concat(fts ? fts.flatMap(q => [...Array(37).keys()].map(i => q.ft.f(i * 10))) : []);
   const hi = Math.max(...vals), lo = Math.min(...vals);
   let ya = opts.zero ? 0 : Math.max(0, lo - 0.1 * Math.max(hi - lo, 0.02 * hi));
   let st = niceStep((hi - ya) / (1 - band - 0.03), 6);
   ya = Math.floor(ya / st + 1e-6) * st;
   let yb = Math.ceil((ya + (hi - ya) / (1 - band - 0.03)) / st - 1e-6) * st;
   const F = Fig({ W: 1100, H: 660, m: { l: 0.105, r: 0.975, t: 0.845, b: 0.165 }, xr: [0, 360], yr: [ya, yb], xs: [60, 30], ys: [st, minorOf(st)], xl: LBL.phi, yl: ds === 'r' ? LBL.ratio : LBL.Ic, ylx: 38 });
-  if (ft) { let dd = ''; for (let th = 0; th <= 360; th += 2) dd += (th ? 'L' : 'M') + F.X(th).toFixed(1) + ' ' + F.Y(ft.f(th)).toFixed(1); s('path', { d: dd, fill: 'none', stroke: C.blk, 'stroke-width': 2 }, F.g); }
+  if (fts) fts.forEach(q => { let dd = ''; for (let th = 0; th <= 360; th += 2) dd += (th ? 'L' : 'M') + F.X(th).toFixed(1) + ' ' + F.Y(q.ft.f(th)).toFixed(1); s('path', { d: dd, fill: 'none', stroke: q.col, 'stroke-width': 2 }, F.g); });
   rows.forEach(r => {
     const px = F.X(r.th), py = F.Y(r.v);
     const a = link(F, hrefCurve(r.c), phiTitle(r, ds));
@@ -649,8 +655,8 @@ function figPhi(ds, crit, rows, ft) {
   });
   return F.svg;
 }
-function figPolar(ds, crit, rows, ft) {
-  const rmax = phiAxis(ds, crit, rows).max, W = 820, H = ft ? 950 : 900, cx = 410, cy = 512, R = 255;
+function figPolar(ds, crit, rows, fts) {
+  const rmax = phiAxis(ds, crit, rows).max, W = 820, H = fts ? 908 + 44 * fts.length : 900, cx = 410, cy = 512, R = 255;
   const svg = s('svg', { xmlns: NS, viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, 'font-family': FONT });
   s('rect', { x: 0, y: 0, width: W, height: H, fill: '#fff' }, svg);
   const P = (th, v) => { const a = th * Math.PI / 180, rr = v / rmax * R; return [cx + rr * Math.cos(a), cy - rr * Math.sin(a)]; };
@@ -664,7 +670,7 @@ function figPolar(ds, crit, rows, ft) {
   let bestA = 105, bestD = -1;
   [105, 75, 135, 45, 165, 15, 195, 345, 225, 315, 255, 285].forEach(a => {
     let d = 1e9;
-    tks.forEach(v => { const q = P(a, v); rows.forEach(r => { const p = P(r.th, r.v); d = Math.min(d, Math.hypot(p[0] - q[0], p[1] - q[1])); }); if (ft) for (let th = 0; th < 360; th += 3) { const p = P(th, Math.max(0, ft.f(th))); d = Math.min(d, Math.hypot(p[0] - q[0], p[1] - q[1]) + 6); } });
+    tks.forEach(v => { const q = P(a, v); rows.forEach(r => { const p = P(r.th, r.v); d = Math.min(d, Math.hypot(p[0] - q[0], p[1] - q[1])); }); if (fts) fts.forEach(z => { for (let th = 0; th < 360; th += 3) { const p = P(th, Math.max(0, z.ft.f(th))); d = Math.min(d, Math.hypot(p[0] - q[0], p[1] - q[1]) + 6); } }); });
     if (d > bestD + 4) { bestD = d; bestA = a; }
   });
   const rlab = s('g', null, svg);
@@ -675,7 +681,7 @@ function figPolar(ds, crit, rows, ft) {
   });
   for (let th = 0; th < 360; th += 30) { const a = th * Math.PI / 180, x = cx + (R + 98) * Math.cos(a), y = cy - (R + 98) * Math.sin(a); const tx = s('text', { x, y: y + 12, 'font-size': 34, 'text-anchor': 'middle' }, svg); tx.textContent = th + '°'; }
   const top = s('g', null, svg);
-  if (ft) { let dd = ''; for (let th = 0; th <= 360; th += 2) { const p = P(th, Math.max(0, ft.f(th))); dd += (th ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); } s('path', { d: dd + 'Z', fill: 'none', stroke: C.blk, 'stroke-width': 2 }, top); }
+  if (fts) fts.forEach(z => { let dd = ''; for (let th = 0; th <= 360; th += 2) { const p = P(th, Math.max(0, z.ft.f(th))); dd += (th ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); } s('path', { d: dd + 'Z', fill: 'none', stroke: z.col, 'stroke-width': 2 }, top); });
   rows.forEach(r => {
     const p = P(r.th, r.v), a = s('a', { href: hrefCurve(r.c), style: 'cursor:pointer' }, top);
     const tt = s('title', null, a); tt.textContent = phiTitle(r, ds);
@@ -688,8 +694,8 @@ function figPolar(ds, crit, rows, ft) {
   });
   rich(svg, 24, 62, ds === 'r' ? LBL.ratio : LBL.Ic, 41);
   rich(svg, 24, 116, critLabOf(crit), 33);
-  if (ft) rich(svg, W / 2, H - 22, fitLabel(ft, ds), 32, { 'text-anchor': 'middle' });
-  else {
+  if (fts) fts.forEach((z, i) => rich(svg, W / 2, H - 22 - (fts.length - 1 - i) * 44, fitLabel(z.ft, ds, z.pre), 31, { 'text-anchor': 'middle', fill: z.col }));
+  if (!fts) {
     const hasFar = rows.some(r => r.g.vfar > 10), hasOpp = rows.some(r => r.g.opp), hasNot = rows.some(r => !r.g.opp && r.g.vfar <= 10);
     let y = 34; const lx = ds === 'r' ? 520 : 470, both = ds === 'b', cT = both ? C.blk : C.red, cC = both ? C.blk : C.grn;
     if (both) [[35, '35 mT'], [0, '0 mT']].forEach((q, i) => { marker(svg, 'circ', 36, 152 + i * 38, FLD[q[0]], 8.5); rich(svg, 56, 162 + i * 38, q[1], 28, { fill: FLD[q[0]] }); });
@@ -994,11 +1000,14 @@ function renderSum(kind, arg, arg2) {
     if (!rows.length) { main.append(h('div', { class: 'empty' }, t('noData'))); return; }
     const tag = crit + '_' + (ds === 'r' ? '35mT_over_0mT' : ds === 'b' ? '0mT_and_35mT' : ds + 'mT');
     main.append(h('div', { class: 'figs phi' }, figcard(figPhi(ds, crit, rows), t('capXY'), 'Ic_vs_phi_' + tag), figcard(figPolar(ds, crit, rows), t('capPol'), 'Ic_polar_' + tag)));
-    const ft = ds === '35' ? fit2(rows) : null;
-    if (ft) {
+    const fts = fitsFor(ds, rows);
+    if (fts.length) {
       main.append(h('h2', null, t('fitH')));
-      main.append(h('p', { class: 'lead' }, t('fitTxt', ft.n, ft.res.toFixed(2), ' µA')));
-      main.append(h('div', { class: 'figs phi' }, figcard(figPhi(ds, crit, rows, ft), t('capXYf'), 'Ic_vs_phi_fit2_' + tag), figcard(figPolar(ds, crit, rows, ft), t('capPolf'), 'Ic_polar_fit2_' + tag)));
+      fts.forEach(z => {
+        const mean = z.ft.a, u = ds === 'r' ? '' : ' µA';
+        main.append(h('p', { class: 'lead', style: 'margin-bottom:4px' }, t('fitTxt', z.pre ? z.pre + '：' : '', z.ft.n, z.ft.res.toFixed(ds === 'r' ? 3 : 2), u, z.no8, fitText(z.ft, ds)).replace('%AMP%', (z.ft.b / mean * 100).toFixed(0) + '%')));
+      });
+      main.append(h('div', { class: 'figs phi', style: 'margin-top:10px' }, figcard(figPhi(ds, crit, rows, fts), t('capXYf'), 'Ic_vs_phi_fit2_' + tag), figcard(figPolar(ds, crit, rows, fts), t('capPolf'), 'Ic_polar_fit2_' + tag)));
     }
     main.append(h('p', { class: 'lead', style: 'margin-top:12px' }, t('posNote')));
   } else if (kind === 'b3') {
