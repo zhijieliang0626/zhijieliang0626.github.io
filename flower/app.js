@@ -18,7 +18,13 @@ const TXT = {
     fitTxt: (pre, n, res, u, no8, eq) => pre + '用 a + b cos 2(φ − φ₀) 对 ' + n + ' 个点做最小二乘拟合' + (no8 ? '（不含 No.8，它的 V 电极位置不同）' : '') + '：' + eq + '。点和拟合曲线的差平均 ' + res + u + '，振幅是平均值的 ' + '%AMP%' + '。',
     phi0Lead: nos => '0 mT 下各方向的 Ic。目前测了 ' + nos.length + ' 个方向（No.' + nos.join('、') + '），每个方向正负电流各一条。画法和 35 mT 的图相同。',
     phiRLead: nos => '同一个配置、同一个电流方向的 Ic(35 mT) ÷ Ic(0 mT)。用来消掉电极之间的差别。只有 0 mT 也测过的方向（No.' + nos.join('、') + '）有这个值。点一下打开 35 mT 的 I–V。',
-    noData: '这个判据下没有可以画的点。', sumB3: 'Ic – 磁场（No.3）', sumB7: 'Ic – 磁场（No.7）',
+    noData: '这个判据下没有可以画的点。', sumRB3: 'dV/dI – 磁场（No.3，临界磁场）', sumRB7: 'dV/dI – 磁场（No.7）',
+    rbLead3: '0.5 µA 附近的 dV/dI（I = 0–1 µA 的点对原始电压做直线拟合的斜率）随磁场的变化，配置 No.3。每个磁场用一次测量，和 Ic–B 的图相同。点任意一个点，打开那条 I–V 和 dV/dI 的取法图。',
+    rbLead7: '0.5 µA 附近的 dV/dI 随磁场的变化，配置 No.7（0–29 mT）。点任意一个点，打开那条 I–V 和 dV/dI 的取法图。',
+    rbFull: 'dV/dI 与磁场（全体）', rbLow: 'dV/dI 与磁场（低磁场部分，纵轴放大）', rbTab: '30 mT 以上的数值', rbB: '磁场', rbSrc: '用的测量', rbHc: '临界磁场',
+    rbHcTxt: (rn, bn, b50, b10, b90, lo, hi) => '取最高磁场 ' + bn + ' mT 的值作为常伝導的 Rn = ' + rn + ' Ω。dV/dI 到 Rn 的一半时的磁场是 ' + b50 + ' mT（在 ' + lo + ' 和 ' + hi + ' mT 两个点之间按直线内插）。10% 和 90% 的位置是 ' + b10 + ' mT 和 ' + b90 + ' mT。注意 150 mT 以上只有 4 个点，间隔 30 mT，这几个数的不确定度是几 mT 到十几 mT。',
+    rbNo: '这个配置只测到 29 mT，dV/dI 一直在 0 附近（噪声约 0.05 Ω），没有到常伝導，定不出临界磁场。',
+    rbZero: '低磁场下 dV/dI 在 0 附近（−0.15 到 +0.05 Ω，单点误差约 0.05 Ω，再加上仪器的偏移约 −0.04 Ω）。105 mT 和 120 mT 开始略高于 0（0.3、0.4 Ω）。', sumB3: 'Ic – 磁场（No.3）', sumB7: 'Ic – 磁场（No.7）',
     series: '按测量系列', cfgs: '按电极配置', cmp: '对比', cmpN: n => '对比（' + n + '）',
     s_zero: '零磁场 I–V（配置确认）', s_b3: '磁场依存性 No.3', s_dir: '方向依存性 35 mT', s_b7: '磁场依存性 No.7', s_abort: '中途中止的测量',
     homeLead: '点一个电极配置，再点磁场，就直接显示那条 I–V。每张 I–V 上都标出了 Ic 的取法（立ち上がり、1 / 10 / 100 µV、最初的跳变）。只列出实际测过的数据。',
@@ -60,7 +66,13 @@ const TXT = {
     fitTxt: (pre, n, res, u, no8, eq) => pre + 'a + b cos 2(φ − φ₀) を ' + n + ' 点に最小二乗で当てはめた' + (no8 ? '（No.8 は V 電極の位置が違うので除いた）' : '') + '：' + eq + '。点とフィットのずれは平均 ' + res + u + '、振幅は平均値の ' + '%AMP%' + '。',
     phi0Lead: nos => '0 mT での各方向の Ic。いま測ってあるのは ' + nos.length + ' 方向（No.' + nos.join('・') + '）で、方向ごとに正・負の電流が 1 本ずつ。図の描き方は 35 mT と同じ。',
     phiRLead: nos => '同じ配線・同じ電流の向きでの Ic(35 mT) ÷ Ic(0 mT)。電極ごとの差を消すため。0 mT も測った方向（No.' + nos.join('・') + '）だけ値がある。点を押すと 35 mT の I–V が開きます。',
-    noData: 'この基準では描ける点がありません。', sumB3: 'Ic – 磁場（No.3）', sumB7: 'Ic – 磁場（No.7）',
+    noData: 'この基準では描ける点がありません。', sumRB3: 'dV/dI – 磁場（No.3、臨界磁場）', sumRB7: 'dV/dI – 磁場（No.7）',
+    rbLead3: '0.5 µA 近傍の dV/dI（I = 0〜1 µA の点の生の電圧に直線を当てはめた傾き）の磁場依存性、配線 No.3。磁場ごとに 1 つの測定を使った（Ic–B の図と同じ）。点を押すと、その I–V と dV/dI の決め方の図が開きます。',
+    rbLead7: '0.5 µA 近傍の dV/dI の磁場依存性、配線 No.7（0〜29 mT）。点を押すと、その I–V と dV/dI の決め方の図が開きます。',
+    rbFull: 'dV/dI と磁場（全体）', rbLow: 'dV/dI と磁場（低磁場の部分、縦軸を拡大）', rbTab: '30 mT より上の値', rbB: '磁場', rbSrc: '使った測定', rbHc: '臨界磁場',
+    rbHcTxt: (rn, bn, b50, b10, b90, lo, hi) => 'いちばん高い磁場 ' + bn + ' mT の値を常伝導の Rn = ' + rn + ' Ω とした。dV/dI が Rn の半分になる磁場は ' + b50 + ' mT（' + lo + ' mT と ' + hi + ' mT の 2 点のあいだを直線で内挿）。10% と 90% の位置は ' + b10 + ' mT と ' + b90 + ' mT。150 mT より上は 4 点しかなく、間隔が 30 mT なので、これらの値の不確かさは数 mT〜十数 mT。',
+    rbNo: 'この配線は 29 mT までしか測っていない。dV/dI はずっと 0 の近く（ノイズ約 0.05 Ω）で、常伝導になっていないので、臨界磁場は決められない。',
+    rbZero: '低い磁場では dV/dI は 0 の近く（−0.15〜+0.05 Ω、1 点の誤差は約 0.05 Ω、測定器のずれ約 −0.04 Ω を含む）。105 mT と 120 mT で 0 より少し高くなり始める（0.3、0.4 Ω）。', sumB3: 'Ic – 磁場（No.3）', sumB7: 'Ic – 磁場（No.7）',
     series: '測定シリーズ', cfgs: '配線（No.）', cmp: '比較', cmpN: n => '比較（' + n + '）',
     s_zero: 'ゼロ磁場 I–V（配線の確認）', s_b3: '磁場依存性 No.3', s_dir: '方向依存性 35 mT', s_b7: '磁場依存性 No.7', s_abort: '途中で止めた測定',
     homeLead: '配線を選んで磁場を押すと、その I–V がすぐに出ます。どの I–V にも Ic の決め方（立ち上がり、1 / 10 / 100 µV、最初のジャンプ）を描いてあります。測定したデータだけを並べています。',
@@ -776,6 +788,44 @@ function figB(rows, xr, xs, fit) {
   });
   return F.svg;
 }
+/* dV/dI(0.5 µA) – B，以及到 Rn 一半的磁场 */
+function hcOf(rows) {
+  const P = rows.filter(r => r.c.an.rd).map(r => [r.c.B, r.c.an.rd.R]);
+  if (P.length < 3) return null;
+  const top = P[P.length - 1], Rn = top[1];
+  if (Rn < 5) return null;                      /* 没有到常伝導 */
+  const at = f => { for (let i = 1; i < P.length; i++) if (P[i - 1][1] < f * Rn && P[i][1] >= f * Rn) return { B: P[i - 1][0] + (f * Rn - P[i - 1][1]) / (P[i][1] - P[i - 1][1]) * (P[i][0] - P[i - 1][0]), lo: P[i - 1][0], hi: P[i][0] }; return null; };
+  return { Rn, Bn: top[0], h50: at(0.5), h10: at(0.1), h90: at(0.9) };
+}
+function figRB(rows, xr, xs, fitY, hc) {
+  rows = rows.filter(r => r.c.an.rd && r.c.B >= xr[0] - 1e-9 && r.c.B <= xr[1] + 1e-9);
+  const col = '#00808a', vs = rows.map(r => r.c.an.rd.R);
+  let lo = Math.min(0, ...vs), hi = Math.max(...vs);
+  if (fitY) { const p = Math.max(0.08 * (hi - lo), 0.05); lo -= p; hi += 2.2 * p; } else { hi *= 1.12; if (lo > -0.05 * hi) lo = 0; }
+  const st = niceStep(hi - lo, 6), ya = Math.floor(lo / st + 1e-6) * st, yb = Math.ceil(hi / st - 1e-6) * st;
+  const F = Fig({ H: 500, m: { l: 0.135, r: 0.96, t: 0.955, b: 0.2 }, xr, yr: [ya, yb], xs, ys: [st, minorOf(st)], xl: LBL.B, yl: LBL.rd, ylx: 36 });
+  if (ya < 0) s('line', { x1: F.x0, x2: F.x1, y1: F.Y(0), y2: F.Y(0), stroke: '#999', 'stroke-width': 1.3 }, F.g);
+  const dense = rows.length > 30;
+  rows.forEach(r => {
+    const v = r.c.an.rd.R, px = F.X(r.c.B), py = F.Y(v);
+    const a = link(F, hrefCurve(r.c), 'B = ' + fmtB(r.c.B) + ' mT   dV/dI = ' + v.toFixed(3) + ' Ω');
+    s('circle', { cx: px, cy: py, r: dense ? 5 : 11, fill: 'transparent' }, a);
+    marker(a, 'circ', px, py, col, dense ? 4.6 : 6.4);
+    F.pts.push([px, py]);
+  });
+  if (hc && hc.h50 && !fitY) {
+    const half = hc.Rn / 2, later = [];
+    later.push(hline(F, () => hc.Rn, '#777', [{ t: 'R', i: 1 }, { t: 'n', sub: 1 }], 28));
+    later.push(hline(F, () => half, '#777', [{ t: 'R', i: 1 }, { t: 'n', sub: 1 }, ' / 2'], 28));
+    [hc.Rn, half].forEach(v => { const py = F.Y(v); F.soft.push([F.x0, py - 3, F.x1, py + 3]); });
+    const p = ring(F, hc.h50.B, half, C.red, 11);
+    s('line', { x1: F.X(hc.h50.B), y1: F.Y(half), x2: F.X(hc.h50.B), y2: F.y0, stroke: C.red, 'stroke-width': 1.8, 'stroke-dasharray': '4 5' }, F.g);
+    const n = Math.ceil((F.y0 - F.Y(half)) / 14); for (let i = 1; i < n; i++) F.pts.push([F.X(hc.h50.B), F.Y(half) + (F.y0 - F.Y(half)) * i / n]);
+    if (p) put(F, hc.h50.B.toFixed(0) + ' mT', 30, C.red, around(p[0], p[1], 1));
+    later.forEach(f => f());
+  }
+  return F.svg;
+}
 function rowsB3() {
   const pick = (run, B, pol) => { const e = ENT['No03_I38-19_V37-20/' + run + '/' + B]; return e ? e[pol] : null; };
   const out = [];
@@ -846,6 +896,8 @@ function renderSide(route) {
   if (byRun.dir0) { side.append(A('#/sum/phi/0', phiDs === '0', t('sumPhi0'))); side.append(A('#/sum/phi/b', phiDs === 'b', t('sumPhiB'))); side.append(A('#/sum/phi/r', phiDs === 'r', t('sumPhiR'))); }
   side.append(A('#/sum/b3', route[0] === 'sum' && route[1] === 'b3', t('sumB3')));
   side.append(A('#/sum/b7', route[0] === 'sum' && route[1] === 'b7', t('sumB7')));
+  side.append(A('#/sum/rb3', route[0] === 'sum' && route[1] === 'rb3', t('sumRB3')));
+  side.append(A('#/sum/rb7', route[0] === 'sum' && route[1] === 'rb7', t('sumRB7')));
   side.append(h('h4', null, t('series')));
   SERIES.forEach(sr => {
     const n = sr.runs.reduce((a, r) => a + (byRun[r] ? byRun[r].length : 0), 0);
@@ -1053,6 +1105,29 @@ function renderSum(kind, arg, arg2) {
       main.append(h('div', { class: 'figs phi', style: 'margin-top:10px' }, figcard(figPhi(ds, crit, rows, fts), capQ(t('capXYf')), 'Ic_vs_phi_fit2_' + tag), figcard(figPolar(ds, crit, rows, fts), t('capPolf'), 'Ic_polar_fit2_' + tag)));
     }
     main.append(h('p', { class: 'lead', style: 'margin-top:12px' }, t('posNote')));
+  } else if (kind === 'rb3' || kind === 'rb7') {
+    const k3 = kind === 'rb3', rows = k3 ? rowsB3() : rowsB7(), hc = hcOf(rows);
+    main.append(h('h1', null, 'dV/dI – B', h('small', null, (k3 ? 'No.3' : 'No.7') + ' · 0.5 µA')));
+    main.append(h('p', { class: 'lead' }, t(k3 ? 'rbLead3' : 'rbLead7')));
+    if (hc && hc.h50) {
+      const f0 = x => (x ? x.B.toFixed(0) : '—');
+      main.append(h('div', { class: 'note' }, h('b', null, t('rbHc') + '：'), t('rbHcTxt', hc.Rn.toFixed(1), fmtB(hc.Bn), f0(hc.h50), f0(hc.h10), f0(hc.h90), fmtB(hc.h50.lo), fmtB(hc.h50.hi))));
+    } else main.append(h('div', { class: 'note' }, t('rbNo')));
+    const figs = h('div', { class: 'figs two' });
+    if (k3) {
+      figs.append(figcard(figRB(rows, [0, 250], [50, 10], false, hc), t('rbFull'), 'dVdI_vs_B_No3_0-240mT'));
+      figs.append(figcard(figRB(rows, [0, 130], [20, 10], true), t('rbLow'), 'dVdI_vs_B_No3_0-120mT'));
+    } else figs.append(figcard(figRB(rows, [0, 30], [5, 1], true), t('rbFull'), 'dVdI_vs_B_No7_0-29mT'));
+    main.append(figs);
+    if (k3) {
+      main.append(h('p', { class: 'lead', style: 'margin-top:12px' }, t('rbZero')));
+      main.append(h('h2', null, t('rbTab')));
+      const tb = h('table', { class: 'vals', style: 'max-width:760px' }, h('tr', null, h('th', null, t('rbB')), h('th', null, 'dV/dI'), h('th', null, t('rbSrc'))));
+      rows.filter(r => r.c.B > 30 && r.c.an.rd).forEach(r => tb.append(h('tr', null, h('td', null, h('a', { href: hrefCurve(r.c) }, fmtB(r.c.B) + ' mT')),
+        h('td', { class: 'num' }, (r.c.an.rd.R < 0 ? MINUS : '') + Math.abs(r.c.an.rd.R).toFixed(r.c.an.rd.R > 3 ? 1 : 2) + ' Ω ', h('small', null, '± ' + r.c.an.rd.se.toFixed(2))),
+        h('td', { style: 'white-space:nowrap' }, h('small', null, runBy[r.c.run][lang] + (r.c.pol < 0 ? '（' + MINUS + 'I）' : ''))))));
+      main.append(tb);
+    }
   } else if (kind === 'b3') {
     main.append(h('h1', null, 'I', h('sub', null, 'c'), ' – B', h('small', null, 'No.3')));
     main.append(h('p', { class: 'lead' }, t('b3Lead')));
@@ -1095,7 +1170,7 @@ function renderCmp() {
 
 /* ------------------------------------------------------------------ router */
 let curIV = null, lastCfg = null, backTo = null;
-const routeLabel = r => () => r[0] === 'sum' ? t(r[1] === 'phi' ? (r[2] === '0' ? 'sumPhi0' : r[2] === 'r' ? 'sumPhiR' : r[2] === 'b' ? 'sumPhiB' : 'sumPhi') : r[1] === 'b3' ? 'sumB3' : 'sumB7') : r[0] === 'series' ? t('s_' + r[1]) : r[0] === 'cmp' ? t('cmp') : t('home');
+const routeLabel = r => () => r[0] === 'sum' ? t(r[1] === 'phi' ? (r[2] === '0' ? 'sumPhi0' : r[2] === 'r' ? 'sumPhiR' : r[2] === 'b' ? 'sumPhiB' : 'sumPhi') : r[1] === 'b3' ? 'sumB3' : r[1] === 'rb3' ? 'sumRB3' : r[1] === 'rb7' ? 'sumRB7' : 'sumB7') : r[0] === 'series' ? t('s_' + r[1]) : r[0] === 'cmp' ? t('cmp') : t('home');
 function parse() { return decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/'); }
 function render(keep) {
   const r = parse();
